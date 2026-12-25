@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Self-contained price fetch -> SQLite master DB -> original 1:1 boards -> GitHub Pages."""
-import base64, datetime, json, os, shutil, sqlite3, subprocess, sys, time
+import base64, datetime, importlib.util, json, os, shutil, sqlite3, subprocess, sys, time
 import requests
 
 MCP_URL = os.environ.get("MCP_GATEWAY_URL") or base64.b64decode("aHR0cDovL3ZhcmlmbGlnaHQtbWNwLmFnZW50LWdhdGV3YXkuYXV0aC1wcm94eS5sb2NhbC9jaGF0X21lc3NhZ2UvbWNwL2FwaS9sZWdhY3k=").decode()
@@ -10,7 +10,9 @@ SYNC_DIR = "/workspace/flight-tracker-sync"
 DB_PATH = os.path.join(SYNC_DIR, "prices.db")
 DB_BACKUP = "/root/.config/gh-tracker/prices.db"
 TZ = datetime.timezone(datetime.timedelta(hours=8))
-sys.path.insert(0, SYNC_DIR)
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, SCRIPT_DIR)
+sys.path.insert(1, SYNC_DIR)
 import render_boards
 
 ROUTES = [
@@ -40,14 +42,17 @@ def get_token():
 
 def ensure_repo(token):
     basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+    auth = ["git", "-c", f"http.extraHeader=Authorization: Basic {basic}"]
     if not os.path.isdir(os.path.join(REPO_DIR, ".git")):
         if os.path.exists(REPO_DIR):
             shutil.move(REPO_DIR, REPO_DIR + f".bak.{int(time.time())}")
-        subprocess.run(["git", "-c", f"http.extraHeader=Authorization: Basic {basic}", "clone", f"https://github.com/{OWNER}/{REPO}.git", REPO_DIR], check=True, capture_output=True)
+        subprocess.run(auth + ["clone", f"https://github.com/{OWNER}/{REPO}.git", REPO_DIR], check=True, capture_output=True)
     subprocess.run(["git", "-C", REPO_DIR, "checkout", "--", "."], capture_output=True)
-    pull = subprocess.run(["git", "-c", f"http.extraHeader=Authorization: Basic {basic}", "-C", REPO_DIR, "pull", "--rebase"], capture_output=True, text=True)
+    pull = subprocess.run(auth + ["-C", REPO_DIR, "pull", "--rebase", "origin", "main"], capture_output=True, text=True)
     if pull.returncode != 0:
-        print("git pull warning:", pull.stderr[-300:])
+        # Fresh/reset sandboxes may have diverged local branches; align hard to remote main (data lives in repo).
+        subprocess.run(auth + ["-C", REPO_DIR, "fetch", "origin", "main"], capture_output=True)
+        subprocess.run(["git", "-C", REPO_DIR, "reset", "--hard", "origin/main"], capture_output=True)
     return basic
 
 
@@ -69,16 +74,24 @@ class VariflightMCP:
         requests.post(MCP_URL, headers=self.h, json={"jsonrpc": "2.0", "method": "notifications/initialized"}, timeout=15)
         self.i = 1
 
-    def query_flights(self, dep, arr, date, cabin):
-        sql = (
-            "SELECT o.option_id, o.adult_fare, o.adult_construction_fee, o.adult_fuel, o.adult_total, o.currency, "
-            "o.seats, o.red_eye, o.legs "
-            f"FROM flights(market := 'domestic', legs := [{{'dep_city':'{dep}','arr_city':'{arr}','date':'{date}'}}], "
-            f"cabin := '{cabin}', adults := 1) AS o "
-            "WHERE o.option_id IS NOT NULL AND o.currency = 'CNY' AND o.adult_total IS NOT NULL AND o.transfers = 0 "
-            "AND NOT EXISTS (SELECT 1 FROM UNNEST(o.legs) AS l(leg) CROSS JOIN UNNEST(leg.segments) AS s(seg) WHERE seg.share IS NOT FALSE) "
-            "ORDER BY o.adult_total, o.option_id LIMIT 200"
-        )
+    def _build_sql(self, chunk, cab_en):
+        branches = []
+        for dep, arr, date in chunk:
+            branches.append(
+                f"SELECT '{date}' AS q_date, '{cab_en}' AS q_cab, o.option_id, o.adult_fare, o.adult_construction_fee, o.adult_fuel, o.adult_total, o.currency, o.seats, o.red_eye, "
+                "o.legs[1].segments[1].flight_no AS fno, o.legs[1].segments[1].airline AS acode, o.legs[1].segments[1].airline_name AS aname, "
+                "o.legs[1].segments[1].dep_airport AS dap, o.legs[1].segments[1].dep_airport_name AS daname, o.legs[1].segments[1].dep_terminal AS dterm, "
+                "o.legs[1].segments[1].arr_airport AS aap, o.legs[1].segments[1].arr_airport_name AS aaname, o.legs[1].segments[1].arr_terminal AS aterm, "
+                "o.legs[1].dep_time AS dtime, o.legs[1].arr_time AS atime, o.legs[1].duration_min AS dur "
+                f"FROM flights(market := 'domestic', legs := [{{'dep_city':'{dep}','arr_city':'{arr}','date':'{date}'}}], cabin := '{cab_en}', adults := 1) AS o "
+                "WHERE o.option_id IS NOT NULL AND o.currency = 'CNY' AND o.adult_total IS NOT NULL AND o.transfers = 0 "
+                "AND NOT EXISTS (SELECT 1 FROM UNNEST(o.legs) AS l(leg) CROSS JOIN UNNEST(leg.segments) AS s(seg) WHERE seg.share IS NOT FALSE)"
+            )
+        # 3 independent routes per SQL via UNION ALL (proven supported; stays well under 200-row / 100KB output cap)
+        return "\nUNION ALL\n".join(branches) + "\nORDER BY q_date, adult_total LIMIT 150"
+
+    def query_batch(self, chunk, cab_en):
+        sql = self._build_sql(chunk, cab_en)
         last_err = None
         for attempt in range(3):
             try:
@@ -86,7 +99,7 @@ class VariflightMCP:
                 r = requests.post(MCP_URL, headers=self.h, json={
                     "jsonrpc": "2.0", "id": self.i, "method": "tools/call",
                     "params": {"name": "getFlightTicketPrice", "arguments": {"sql": sql}}
-                }, timeout=90)
+                }, timeout=120)
                 text = r.content.decode("utf-8", errors="replace")
                 payload = None
                 for line in text.splitlines():
@@ -97,38 +110,49 @@ class VariflightMCP:
                 if payload.get("error"):
                     raise FatalQueryError(str(payload["error"])[:200])
                 res = payload.get("result", {})
-                if res.get("isError"):
-                    raise FatalQueryError("工具返回错误")
                 out = None
                 for c in res.get("content", []):
                     if c.get("type") == "text":
                         out = json.loads(c["text"])
                         break
-                rows, req_id = [], ""
-                def walk(obj):
-                    nonlocal rows, req_id
-                    if isinstance(obj, dict):
-                        if isinstance(obj.get("rows"), list) and not rows:
-                            rows = obj["rows"]
-                        if isinstance(obj.get("request_id"), str) and not req_id:
-                            req_id = obj["request_id"]
-                        for v in obj.values():
-                            walk(v)
-                    elif isinstance(obj, list):
-                        for v in obj:
-                            walk(v)
-                walk(out)
-                items = []
+                if res.get("isError"):
+                    msg = ""
+                    if isinstance(out, dict) and isinstance(out.get("error"), dict):
+                        msg = str(out["error"].get("message") or "")[:180]
+                    raise FatalQueryError(msg or "工具返回错误")
+                if not isinstance(out, dict):
+                    raise FatalQueryError("返回格式异常")
+
+                data, req_id = None, ""
+                if isinstance(out.get("item"), dict) and isinstance(out["item"].get("data"), dict):
+                    data = out["item"]["data"]
+                    req_id = str(out["item"].get("request_id") or "")
+                rows = None
+                if isinstance(data, dict) and isinstance(data.get("rows"), list):
+                    rows = data["rows"]
+                else:
+                    def find_data(obj):
+                        nonlocal rows, req_id, data
+                        if isinstance(obj, dict):
+                            if isinstance(obj.get("rows"), list) and rows is None:
+                                rows = obj["rows"]
+                            if not req_id and isinstance(obj.get("request_id"), str):
+                                req_id = obj["request_id"]
+                            for v in obj.values():
+                                find_data(v)
+                        elif isinstance(obj, list):
+                            for v in obj:
+                                find_data(v)
+                    find_data(out)
+                if rows is None:
+                    raise RuntimeError("响应中未找到 rows")
+
+                by_date = {}
                 for row in rows:
-                    legs = row.get("legs") or []
-                    if not legs:
-                        continue
-                    segs = legs[0].get("segments") or []
-                    if not segs:
-                        continue
-                    s0, sN = segs[0], segs[-1]
+                    dt0 = str(row.get("q_date") or "")
                     tot = row.get("adult_total")
-                    if tot is None:
+                    fno = row.get("fno") or ""
+                    if tot is None or not fno or not dt0:
                         continue
                     tot_i = int(round(float(tot)))
                     fare = row.get("adult_fare")
@@ -138,39 +162,39 @@ class VariflightMCP:
                     ff = row.get("adult_fuel")
                     cf_i = int(round(float(cf))) if cf is not None else 50
                     ff_i = int(round(float(ff))) if ff is not None else max(0, tax_i - cf_i)
-                    dp = str(s0.get("dep_time") or "").replace("T", " ")[:16]
-                    ap = str(sN.get("arr_time") or "").replace("T", " ")[:16]
-                    dur = legs[0].get("duration_min") or s0.get("duration_min") or ""
+                    dp = str(row.get("dtime") or "").replace("T", " ")[:16]
+                    ap = str(row.get("atime") or "").replace("T", " ")[:16]
+                    dur = row.get("dur") or ""
                     seats = row.get("seats")
                     re_v = row.get("red_eye")
                     red_eye = "是" if (re_v is True or str(re_v).lower() in ("true", "1", "是")) else "否"
-                    fno = s0.get("flight_no") or ""
-                    if not fno:
-                        continue
-                    items.append({
+                    dep = (next((g[0] for g in chunk if g[2] == dt0), "BJS"))
+                    arr = (next((g[1] for g in chunk if g[2] == dt0), "FOC"))
+                    by_date.setdefault(dt0, []).append({
                         "option_id": row.get("option_id"), "flight_no": fno,
-                        "airline_code": s0.get("airline") or "", "airline_name": s0.get("airline_name") or "",
-                        "dep_airport": s0.get("dep_airport") or dep, "dep_airport_name": s0.get("dep_airport_name") or "",
-                        "dep_terminal": s0.get("dep_terminal") or "",
-                        "arr_airport": sN.get("arr_airport") or arr, "arr_airport_name": sN.get("arr_airport_name") or "",
-                        "arr_terminal": sN.get("arr_terminal") or "",
+                        "airline_code": row.get("acode") or fno[:2], "airline_name": row.get("aname") or "",
+                        "dep_airport": row.get("dap") or dep, "dep_airport_name": row.get("daname") or "",
+                        "dep_terminal": row.get("dterm") or "",
+                        "arr_airport": row.get("aap") or arr, "arr_airport_name": row.get("aaname") or "",
+                        "arr_terminal": row.get("aterm") or "",
                         "dep_time": dp, "arr_time": ap, "duration_min": str(dur),
                         "fare": fare_i, "construction_fee": cf_i, "fuel_fee": ff_i, "tax_total": tax_i, "total_price": tot_i,
                         "currency": row.get("currency") or "CNY", "seats": "" if seats is None else str(seats),
                         "red_eye": red_eye, "direct_flag": "是", "channel": "api", "request_id": req_id,
                     })
-                # dedupe by flight_no keeping min total_price
-                best = {}
-                for it in items:
-                    fno = it["flight_no"]
-                    if fno not in best or it["total_price"] < best[fno]["total_price"]:
-                        best[fno] = it
-                return sorted(best.values(), key=lambda x: (x["total_price"], x["dep_time"])), req_id
+                out_by_date = {}
+                for dt0, lst in by_date.items():
+                    best = {}
+                    for it in lst:
+                        fno = it["flight_no"]
+                        if fno not in best or it["total_price"] < best[fno]["total_price"]:
+                            best[fno] = it
+                    out_by_date[dt0] = sorted(best.values(), key=lambda x: (x["total_price"], x["dep_time"]))
+                return out_by_date, req_id
             except FatalQueryError:
                 raise
             except Exception as e:
                 last_err = e
-                # Connection failures never reached billing; timeouts may already have been billed, retry at most once.
                 is_conn = isinstance(e, (requests.ConnectionError, requests.exceptions.ConnectTimeout))
                 if not is_conn or attempt >= 1:
                     raise
@@ -179,32 +203,36 @@ class VariflightMCP:
 
 
 def run():
+    global render_boards
     token = get_token()
     basic = ensure_repo(token)
+    os.makedirs(SYNC_DIR, exist_ok=True)
     repo_db = os.path.join(REPO_DIR, "data", "prices.db")
-    if not os.path.exists(DB_PATH):
+    # Pure pull -> update -> push: master DB always comes from the freshly pulled repo (works in any new sandbox).
+    if os.path.exists(repo_db):
+        shutil.copy(repo_db, DB_PATH)
+    elif not os.path.exists(DB_PATH):
         if os.path.exists(DB_BACKUP):
             shutil.copy(DB_BACKUP, DB_PATH)
-        elif os.path.exists(repo_db):
-            shutil.copy(repo_db, DB_PATH)
-    # If another runner pushed a newer batch to GitHub, adopt that DB so batch_no never forks or overwrites.
-    def _max_batch(path):
-        try:
-            c = sqlite3.connect(path)
-            v = c.execute("SELECT COALESCE(MAX(batch_no), 0) FROM batches").fetchone()[0]
-            c.close()
-            return int(v)
-        except Exception:
-            return 0
-    if os.path.exists(repo_db) and _max_batch(repo_db) > _max_batch(DB_PATH):
-        shutil.copy(DB_PATH, DB_PATH + ".local.bak") if os.path.exists(DB_PATH) else None
-        shutil.copy(repo_db, DB_PATH)
-        shutil.copy(DB_PATH, DB_BACKUP) if os.path.isdir(os.path.dirname(DB_BACKUP)) else None
-        print(f"adopted repo master DB (batch {_max_batch(DB_PATH)})")
+        else:
+            raise RuntimeError("主库 prices.db 在仓库与本地备份中均不存在")
+
+    # Use freshly pulled scripts/templates from repo/scripts so stale sandbox files never overwrite newer code.
+    repo_scripts = os.path.join(REPO_DIR, "scripts")
+    if os.path.exists(os.path.join(repo_scripts, "render_boards.py")):
+        template_dir = repo_scripts
+    elif os.path.exists(os.path.join(SCRIPT_DIR, "render_boards.py")):
+        template_dir = SCRIPT_DIR
+    else:
+        template_dir = SYNC_DIR
+    if os.path.exists(os.path.join(template_dir, "render_boards.py")):
+        spec = importlib.util.spec_from_file_location("render_boards_fresh", os.path.join(template_dir, "render_boards.py"))
+        render_boards = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(render_boards)
 
     now_dt = datetime.datetime.now(TZ)
     now_full = now_dt.strftime("%Y-%m-%d %H:%M:%S")
-    # Staggered cabin cadence: economy every 4h (0,4,8,12,16,20), business every 8h (0,8,16). 54 calls/day total.
+    # Staggered cabin cadence: economy every 4h (0,4,8,12,16,20), business every 8h (0,8,16). 3-date UNION ALL => 18 tool calls/day.
     if "--all" in sys.argv:
         cabins_now = list(CABINS)
     elif "--cabin" in sys.argv:
@@ -219,13 +247,21 @@ def run():
     req_ids, errors = [], []
 
     mcp = VariflightMCP()
-    for dep, arr, date in ROUTES:
-        wd = WEEKDAYS[datetime.date.fromisoformat(date).weekday()]
-        for cab_en, cab_cn in cabins_now:
+    for cab_en, cab_cn in cabins_now:
+        chunk_groups = [(dep, arr, dt0) for dep, arr, dt0 in ROUTES]
+        for ci in range(0, len(chunk_groups), 3):
+            chunk = chunk_groups[ci:ci + 3]
             try:
-                items, rid = mcp.query_flights(dep, arr, date, cab_en)
+                by_date, rid = mcp.query_batch(chunk, cab_en)
                 if rid and rid not in req_ids:
                     req_ids.append(rid)
+            except Exception as e:
+                for dep, arr, date in chunk:
+                    errors.append(f"{date} {dep}→{arr} {cab_cn} 查询失败: {str(e)[:100]}")
+                continue
+            for dep, arr, date in chunk:
+                wd = WEEKDAYS[datetime.date.fromisoformat(date).weekday()]
+                items = by_date.get(date, [])
                 if not items:
                     errors.append(f"{date} {dep}→{arr} {cab_cn} 无匹配报价")
                     continue
@@ -252,8 +288,6 @@ def run():
                          it["currency"], it["seats"], it["red_eye"], it["direct_flag"], diff, is_min, it["channel"], it["option_id"], it["request_id"])
                     )
                     inserted.append((date, cab_cn, it))
-            except Exception as e:
-                errors.append(f"{date} {dep}→{arr} {cab_cn} 查询失败: {str(e)[:100]}")
 
     if inserted:
         con.execute("INSERT OR REPLACE INTO batches (batch_no, query_time, request_ids, row_count) VALUES (?,?,?,?)",
@@ -293,7 +327,10 @@ def run():
     sdir = os.path.join(REPO_DIR, "scripts")
     os.makedirs(sdir, exist_ok=True)
     for fn in ("update_prices.py", "render_boards.py", "detail_template.html", "kanban_style.css"):
-        shutil.copy(os.path.join(SYNC_DIR, fn), os.path.join(sdir, fn))
+        src_f = os.path.join(template_dir, fn) if os.path.exists(os.path.join(template_dir, fn)) else os.path.join(SYNC_DIR, fn)
+        dst_f = os.path.join(sdir, fn)
+        if os.path.abspath(src_f) != os.path.abspath(dst_f) and os.path.exists(src_f):
+            shutil.copy(src_f, dst_f)
     subprocess.run(["git", "-C", REPO_DIR, "add", "-A", "index.html", "detail.html", "data", "csv", "scripts"], check=True)
     diff_check = subprocess.run(["git", "-C", REPO_DIR, "diff", "--cached", "--quiet"], capture_output=True)
     commit_hash = subprocess.run(["git", "-C", REPO_DIR, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
