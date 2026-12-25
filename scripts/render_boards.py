@@ -108,18 +108,12 @@ def render_all(db_path, repo_dir, sync_dir):
     last_qt = batches[-1]["query_time"] if batches else ""
     labs = [lab_short(b["query_time"]) for b in batches]
     bs_nums = [b["batch_no"] for b in batches]
-    b_qtime = {b["batch_no"]: b["query_time"] for b in batches}
 
     rows = [dict(r) for r in con.execute("SELECT * FROM prices ORDER BY batch_no")]
     by_batch_date_cab = defaultdict(list)
     for r in rows:
         r["tot_i"] = to_int(r["total_price"]) or 0
         by_batch_date_cab[(r["batch_no"], r["flight_date"], r["cabin"])].append(r)
-    cab_last_bno = {}
-    for (bn_k, _d_k, c_k), _rr_k in by_batch_date_cab.items():
-        ce_k = "economy" if c_k == "经济舱" else "business"
-        if bn_k > cab_last_bno.get(ce_k, 0):
-            cab_last_bno[ce_k] = bn_k
 
     icon_sprite = (
         '<svg xmlns="http://www.w3.org/2000/svg" style="display:none">'
@@ -165,8 +159,7 @@ def render_all(db_path, repo_dir, sync_dir):
                     badge = f'<span class="badge down" title="较上批 -¥{abs(diff)}">▼ {pct:.1f}%</span>'
                 else:
                     badge = '<span class="badge flat">— 持平</span>'
-            cab_bno = cab_last_bno.get(cab_en, last_bno)
-            latest_rows = sorted(by_batch_date_cab.get((cab_bno, t["d"], cab_label), []), key=lambda r: r["tot_i"])
+            latest_rows = sorted(by_batch_date_cab.get((last_bno, t["d"], cab_label), []), key=lambda r: r["tot_i"])
             if latest_rows and series:
                 cur = series[-1][1]
                 best = latest_rows[0]
@@ -206,10 +199,10 @@ def render_all(db_path, repo_dir, sync_dir):
                     f'<div class="posbar" title="历史最低至最高区间位置"><i style="left:{pos_pct}%"></i></div>'
                     f'<div class="poslabs"><span>¥{lo_s:,}</span><span>¥{hi_s:,}</span></div></div>'
                 )
-            upd_tag = (f'<span class="cupd">截至 {b_qtime.get(cab_bno, "")[11:16]}</span>' if cab_bno != last_bno and b_qtime.get(cab_bno) else '')
             cabins_html.append(
                 f'<div class="cabin"><div class="chead"><span class="dot" style="background:{color}"></span>'
-                f'<span class="cname">{cab_label}</span>{upd_tag}{badge}</div>'                 f'<div class="prow">{pval_html}<div class="meta">{html.escape(meta)}</div></div>'
+                f'<span class="cname">{cab_label}</span>{badge}</div>'
+                f'<div class="prow">{pval_html}<div class="meta">{html.escape(meta)}</div></div>'
                 f'<div class="spark">{sp}</div>{fin_html}{det}</div>'
             )
         croute = f'{t["dc"]} → {t["ac"]} · {short_sub.get(t["sub"], t["sub"])}'
@@ -223,7 +216,7 @@ def render_all(db_path, repo_dir, sync_dir):
         )
 
     cur_all = by_batch_date_cab
-    latest_econ = [r for (bn, d, c), rr in cur_all.items() if bn == cab_last_bno.get("economy", last_bno) and c == "经济舱" for r in rr]
+    latest_econ = [r for (bn, d, c), rr in cur_all.items() if bn == last_bno and c == "经济舱" for r in rr]
     under = [r for r in latest_econ if r["tot_i"] < 1000]
     if under:
         under.sort(key=lambda r: r["tot_i"])
@@ -263,7 +256,7 @@ def render_all(db_path, repo_dir, sync_dir):
     style = open(os.path.join(sync_dir, "kanban_style.css"), encoding="utf-8").read()
     index_tpl = """<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" name="viewport">
+<meta content="width=device-width,initial-scale=1" name="viewport">
 <script>try{if(localStorage.getItem("hft_dark")==="1")document.documentElement.classList.add("dark");}catch(e){}</script>
 <title>春节京福机票看板</title>
 <style>
@@ -310,18 +303,10 @@ __TAIL_JS__</body></html>"""
         f.write(index_html)
 
     # ---- detail chunks & manifest ----
-    ac_plan = {}
-    try:
-        _ac_con = sqlite3.connect(db_path)
-        for _r in _ac_con.execute("SELECT flight_date, flight_no, code, model, full_model, size FROM aircraft_plan"):
-            ac_plan[f"{_r[0]}|{_r[1]}"] = {"c": _r[2] or "", "m": _r[3] or "", "full": _r[4] or _r[3] or "", "s": _r[5] or ""}
-        _ac_con.close()
-    except Exception:
-        pass
     manifest = {
         "now": cn_time(last_qt), "batch": last_bno,
         "targets": [{k: t[k] for k in ("d", "label", "short", "dc", "ac", "sub", "tag")} for t in TARGETS],
-        "bs": bs_nums, "labs": labs, "acPlan": ac_plan,
+        "bs": bs_nums, "labs": labs,
     }
     with open(os.path.join(repo_dir, "data", "manifest.js"), "w", encoding="utf-8") as f:
         f.write("window.MANIFEST = " + json.dumps(manifest, ensure_ascii=False) + ";\n")
@@ -360,7 +345,7 @@ __TAIL_JS__</body></html>"""
         # snapshot latest batch for this date
         snap_items = []
         for cab_label, cab_en in (("经济舱", "economy"), ("商务舱", "business")):
-            for r in by_batch_date_cab.get((cab_last_bno.get(cab_en, last_bno), dstr, cab_label), []):
+            for r in by_batch_date_cab.get((last_bno, dstr, cab_label), []):
                 snap_items.append({
                     "fno": r["flight_no"], "cab": cab_en, "air": r["airline_name"] or "",
                     "depA": r["dep_airport"] or "", "depT": r["dep_terminal"] or "",
@@ -394,7 +379,7 @@ __TAIL_JS__</body></html>"""
     for (t_d, cab_en) in [(t["d"], ce) for t in TARGETS for ce in ("economy", "business")]:
         cl = "经济舱" if cab_en == "economy" else "商务舱"
         s = all_min_series.get((t_d, cab_en), [])
-        lr = sorted(by_batch_date_cab.get((cab_last_bno.get(cab_en, last_bno), t_d, cl), []), key=lambda r: r["tot_i"])
+        lr = by_batch_date_cab.get((last_bno, t_d, cl), [])
         pj["watches"].append({
             "id": f'{t_d}-{cab_en}', "date": t_d, "cabin": cab_en, "cabin_label": cl,
             "latest_price": s[-1][1] if s else None,

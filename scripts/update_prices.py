@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Self-contained price fetch -> SQLite master DB -> original 1:1 boards -> GitHub Pages."""
-import base64, datetime, importlib.util, json, os, shutil, sqlite3, subprocess, sys, time
+import base64, datetime, json, os, shutil, sqlite3, subprocess, sys, time
 import requests
 
 MCP_URL = os.environ.get("MCP_GATEWAY_URL") or base64.b64decode("aHR0cDovL3ZhcmlmbGlnaHQtbWNwLmFnZW50LWdhdGV3YXkuYXV0aC1wcm94eS5sb2NhbC9jaGF0X21lc3NhZ2UvbWNwL2FwaS9sZWdhY3k=").decode()
@@ -10,9 +10,7 @@ SYNC_DIR = "/workspace/flight-tracker-sync"
 DB_PATH = os.path.join(SYNC_DIR, "prices.db")
 DB_BACKUP = "/root/.config/gh-tracker/prices.db"
 TZ = datetime.timezone(datetime.timedelta(hours=8))
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, SCRIPT_DIR)
-sys.path.insert(1, SYNC_DIR)
+sys.path.insert(0, SYNC_DIR)
 import render_boards
 
 ROUTES = [
@@ -42,22 +40,15 @@ def get_token():
 
 def ensure_repo(token):
     basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
-    auth = ["git", "-c", f"http.extraHeader=Authorization: Basic {basic}"]
     if not os.path.isdir(os.path.join(REPO_DIR, ".git")):
         if os.path.exists(REPO_DIR):
             shutil.move(REPO_DIR, REPO_DIR + f".bak.{int(time.time())}")
-        subprocess.run(auth + ["clone", f"https://github.com/{OWNER}/{REPO}.git", REPO_DIR], check=True, capture_output=True)
+        subprocess.run(["git", "-c", f"http.extraHeader=Authorization: Basic {basic}", "clone", f"https://github.com/{OWNER}/{REPO}.git", REPO_DIR], check=True, capture_output=True)
     subprocess.run(["git", "-C", REPO_DIR, "checkout", "--", "."], capture_output=True)
-    pull = subprocess.run(auth + ["-C", REPO_DIR, "pull", "--rebase", "origin", "main"], capture_output=True, text=True)
+    pull = subprocess.run(["git", "-c", f"http.extraHeader=Authorization: Basic {basic}", "-C", REPO_DIR, "pull", "--rebase"], capture_output=True, text=True)
     if pull.returncode != 0:
-        # Fresh/reset sandboxes may have diverged local branches; align hard to remote main (data lives in repo).
-        subprocess.run(auth + ["-C", REPO_DIR, "fetch", "origin", "main"], capture_output=True)
-        subprocess.run(["git", "-C", REPO_DIR, "reset", "--hard", "origin/main"], capture_output=True)
+        print("git pull warning:", pull.stderr[-300:])
     return basic
-
-
-class FatalQueryError(RuntimeError):
-    pass
 
 
 class VariflightMCP:
@@ -74,32 +65,24 @@ class VariflightMCP:
         requests.post(MCP_URL, headers=self.h, json={"jsonrpc": "2.0", "method": "notifications/initialized"}, timeout=15)
         self.i = 1
 
-    def _build_sql(self, chunk, cab_en):
-        branches = []
-        for dep, arr, date in chunk:
-            branches.append(
-                f"SELECT '{date}' AS q_date, '{cab_en}' AS q_cab, o.option_id, o.adult_fare, o.adult_construction_fee, o.adult_fuel, o.adult_total, o.currency, o.seats, o.red_eye, "
-                "o.legs[1].segments[1].flight_no AS fno, o.legs[1].segments[1].airline AS acode, o.legs[1].segments[1].airline_name AS aname, "
-                "o.legs[1].segments[1].dep_airport AS dap, o.legs[1].segments[1].dep_airport_name AS daname, o.legs[1].segments[1].dep_terminal AS dterm, "
-                "o.legs[1].segments[1].arr_airport AS aap, o.legs[1].segments[1].arr_airport_name AS aaname, o.legs[1].segments[1].arr_terminal AS aterm, "
-                "o.legs[1].dep_time AS dtime, o.legs[1].arr_time AS atime, o.legs[1].duration_min AS dur "
-                f"FROM flights(market := 'domestic', legs := [{{'dep_city':'{dep}','arr_city':'{arr}','date':'{date}'}}], cabin := '{cab_en}', adults := 1) AS o "
-                "WHERE o.option_id IS NOT NULL AND o.currency = 'CNY' AND o.adult_total IS NOT NULL AND o.transfers = 0 "
-                "AND NOT EXISTS (SELECT 1 FROM UNNEST(o.legs) AS l(leg) CROSS JOIN UNNEST(leg.segments) AS s(seg) WHERE seg.share IS NOT FALSE)"
-            )
-        # 3 independent routes per SQL via UNION ALL (proven supported; stays well under 200-row / 100KB output cap)
-        return "\nUNION ALL\n".join(branches) + "\nORDER BY q_date, adult_total LIMIT 150"
-
-    def query_batch(self, chunk, cab_en):
-        sql = self._build_sql(chunk, cab_en)
+    def query_flights(self, dep, arr, date, cabin):
+        sql = (
+            "SELECT o.option_id, o.adult_fare, o.adult_construction_fee, o.adult_fuel, o.adult_total, o.currency, "
+            "o.seats, o.red_eye, o.legs "
+            f"FROM flights(market := 'domestic', legs := [{{'dep_city':'{dep}','arr_city':'{arr}','date':'{date}'}}], "
+            f"cabin := '{cabin}', adults := 1) AS o "
+            "WHERE o.option_id IS NOT NULL AND o.currency = 'CNY' AND o.adult_total IS NOT NULL AND o.transfers = 0 "
+            "AND NOT EXISTS (SELECT 1 FROM UNNEST(o.legs) AS l(leg) CROSS JOIN UNNEST(leg.segments) AS s(seg) WHERE seg.share IS NOT FALSE) "
+            "ORDER BY o.adult_total, o.option_id LIMIT 40"
+        )
         last_err = None
-        for attempt in range(3):
+        for _ in range(3):
             try:
                 self.i += 1
                 r = requests.post(MCP_URL, headers=self.h, json={
                     "jsonrpc": "2.0", "id": self.i, "method": "tools/call",
                     "params": {"name": "getFlightTicketPrice", "arguments": {"sql": sql}}
-                }, timeout=120)
+                }, timeout=90)
                 text = r.content.decode("utf-8", errors="replace")
                 payload = None
                 for line in text.splitlines():
@@ -108,51 +91,40 @@ class VariflightMCP:
                 if payload is None:
                     payload = json.loads(text)
                 if payload.get("error"):
-                    raise FatalQueryError(str(payload["error"])[:200])
+                    raise RuntimeError(str(payload["error"])[:200])
                 res = payload.get("result", {})
+                if res.get("isError"):
+                    raise RuntimeError("工具返回错误")
                 out = None
                 for c in res.get("content", []):
                     if c.get("type") == "text":
                         out = json.loads(c["text"])
                         break
-                if res.get("isError"):
-                    msg = ""
-                    if isinstance(out, dict) and isinstance(out.get("error"), dict):
-                        msg = str(out["error"].get("message") or "")[:180]
-                    raise FatalQueryError(msg or "工具返回错误")
-                if not isinstance(out, dict):
-                    raise FatalQueryError("返回格式异常")
-
-                data, req_id = None, ""
-                if isinstance(out.get("item"), dict) and isinstance(out["item"].get("data"), dict):
-                    data = out["item"]["data"]
-                    req_id = str(out["item"].get("request_id") or "")
-                rows = None
-                if isinstance(data, dict) and isinstance(data.get("rows"), list):
-                    rows = data["rows"]
-                else:
-                    def find_data(obj):
-                        nonlocal rows, req_id, data
-                        if isinstance(obj, dict):
-                            if isinstance(obj.get("rows"), list) and rows is None:
-                                rows = obj["rows"]
-                            if not req_id and isinstance(obj.get("request_id"), str):
-                                req_id = obj["request_id"]
-                            for v in obj.values():
-                                find_data(v)
-                        elif isinstance(obj, list):
-                            for v in obj:
-                                find_data(v)
-                    find_data(out)
-                if rows is None:
-                    raise RuntimeError("响应中未找到 rows")
-
-                by_date = {}
+                rows, req_id = [], ""
+                def walk(obj):
+                    nonlocal rows, req_id
+                    if isinstance(obj, dict):
+                        if isinstance(obj.get("rows"), list) and not rows:
+                            rows = obj["rows"]
+                        if isinstance(obj.get("request_id"), str) and not req_id:
+                            req_id = obj["request_id"]
+                        for v in obj.values():
+                            walk(v)
+                    elif isinstance(obj, list):
+                        for v in obj:
+                            walk(v)
+                walk(out)
+                items = []
                 for row in rows:
-                    dt0 = str(row.get("q_date") or "")
+                    legs = row.get("legs") or []
+                    if not legs:
+                        continue
+                    segs = legs[0].get("segments") or []
+                    if not segs:
+                        continue
+                    s0, sN = segs[0], segs[-1]
                     tot = row.get("adult_total")
-                    fno = row.get("fno") or ""
-                    if tot is None or not fno or not dt0:
+                    if tot is None:
                         continue
                     tot_i = int(round(float(tot)))
                     fare = row.get("adult_fare")
@@ -162,84 +134,52 @@ class VariflightMCP:
                     ff = row.get("adult_fuel")
                     cf_i = int(round(float(cf))) if cf is not None else 50
                     ff_i = int(round(float(ff))) if ff is not None else max(0, tax_i - cf_i)
-                    dp = str(row.get("dtime") or "").replace("T", " ")[:16]
-                    ap = str(row.get("atime") or "").replace("T", " ")[:16]
-                    dur = row.get("dur") or ""
+                    dp = str(s0.get("dep_time") or "").replace("T", " ")[:16]
+                    ap = str(sN.get("arr_time") or "").replace("T", " ")[:16]
+                    dur = legs[0].get("duration_min") or s0.get("duration_min") or ""
                     seats = row.get("seats")
                     re_v = row.get("red_eye")
                     red_eye = "是" if (re_v is True or str(re_v).lower() in ("true", "1", "是")) else "否"
-                    dep = (next((g[0] for g in chunk if g[2] == dt0), "BJS"))
-                    arr = (next((g[1] for g in chunk if g[2] == dt0), "FOC"))
-                    by_date.setdefault(dt0, []).append({
+                    fno = s0.get("flight_no") or ""
+                    if not fno:
+                        continue
+                    items.append({
                         "option_id": row.get("option_id"), "flight_no": fno,
-                        "airline_code": row.get("acode") or fno[:2], "airline_name": row.get("aname") or "",
-                        "dep_airport": row.get("dap") or dep, "dep_airport_name": row.get("daname") or "",
-                        "dep_terminal": row.get("dterm") or "",
-                        "arr_airport": row.get("aap") or arr, "arr_airport_name": row.get("aaname") or "",
-                        "arr_terminal": row.get("aterm") or "",
+                        "airline_code": s0.get("airline") or "", "airline_name": s0.get("airline_name") or "",
+                        "dep_airport": s0.get("dep_airport") or dep, "dep_airport_name": s0.get("dep_airport_name") or "",
+                        "dep_terminal": s0.get("dep_terminal") or "",
+                        "arr_airport": sN.get("arr_airport") or arr, "arr_airport_name": sN.get("arr_airport_name") or "",
+                        "arr_terminal": sN.get("arr_terminal") or "",
                         "dep_time": dp, "arr_time": ap, "duration_min": str(dur),
                         "fare": fare_i, "construction_fee": cf_i, "fuel_fee": ff_i, "tax_total": tax_i, "total_price": tot_i,
                         "currency": row.get("currency") or "CNY", "seats": "" if seats is None else str(seats),
                         "red_eye": red_eye, "direct_flag": "是", "channel": "api", "request_id": req_id,
                     })
-                out_by_date = {}
-                for dt0, lst in by_date.items():
-                    best = {}
-                    for it in lst:
-                        fno = it["flight_no"]
-                        if fno not in best or it["total_price"] < best[fno]["total_price"]:
-                            best[fno] = it
-                    out_by_date[dt0] = sorted(best.values(), key=lambda x: (x["total_price"], x["dep_time"]))
-                return out_by_date, req_id
-            except FatalQueryError:
-                raise
+                # dedupe by flight_no keeping min total_price
+                best = {}
+                for it in items:
+                    fno = it["flight_no"]
+                    if fno not in best or it["total_price"] < best[fno]["total_price"]:
+                        best[fno] = it
+                return sorted(best.values(), key=lambda x: (x["total_price"], x["dep_time"])), req_id
             except Exception as e:
                 last_err = e
-                is_conn = isinstance(e, (requests.ConnectionError, requests.exceptions.ConnectTimeout))
-                if not is_conn or attempt >= 1:
-                    raise
                 time.sleep(2)
         raise last_err
 
 
 def run():
-    global render_boards
     token = get_token()
     basic = ensure_repo(token)
-    os.makedirs(SYNC_DIR, exist_ok=True)
     repo_db = os.path.join(REPO_DIR, "data", "prices.db")
-    # Pure pull -> update -> push: master DB always comes from the freshly pulled repo (works in any new sandbox).
-    if os.path.exists(repo_db):
-        shutil.copy(repo_db, DB_PATH)
-    elif not os.path.exists(DB_PATH):
+    if not os.path.exists(DB_PATH):
         if os.path.exists(DB_BACKUP):
             shutil.copy(DB_BACKUP, DB_PATH)
-        else:
-            raise RuntimeError("主库 prices.db 在仓库与本地备份中均不存在")
-
-    # Use freshly pulled scripts/templates from repo/scripts so stale sandbox files never overwrite newer code.
-    repo_scripts = os.path.join(REPO_DIR, "scripts")
-    if os.path.exists(os.path.join(repo_scripts, "render_boards.py")):
-        template_dir = repo_scripts
-    elif os.path.exists(os.path.join(SCRIPT_DIR, "render_boards.py")):
-        template_dir = SCRIPT_DIR
-    else:
-        template_dir = SYNC_DIR
-    if os.path.exists(os.path.join(template_dir, "render_boards.py")):
-        spec = importlib.util.spec_from_file_location("render_boards_fresh", os.path.join(template_dir, "render_boards.py"))
-        render_boards = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(render_boards)
+        elif os.path.exists(repo_db):
+            shutil.copy(repo_db, DB_PATH)
 
     now_dt = datetime.datetime.now(TZ)
     now_full = now_dt.strftime("%Y-%m-%d %H:%M:%S")
-    # Staggered cabin cadence: economy every 4h (0,4,8,12,16,20), business every 8h (0,8,16). 3-date UNION ALL => 18 tool calls/day.
-    if "--all" in sys.argv:
-        cabins_now = list(CABINS)
-    elif "--cabin" in sys.argv:
-        want = sys.argv[sys.argv.index("--cabin") + 1]
-        cabins_now = [cb for cb in CABINS if cb[0] == want]
-    else:
-        cabins_now = list(CABINS) if now_dt.hour % 8 == 0 else [CABINS[0]]
     con = sqlite3.connect(DB_PATH)
     cur_bno = con.execute("SELECT COALESCE(MAX(batch_no), 0) + 1 FROM batches").fetchone()[0]
     prev_min_cache = {}
@@ -247,21 +187,13 @@ def run():
     req_ids, errors = [], []
 
     mcp = VariflightMCP()
-    for cab_en, cab_cn in cabins_now:
-        chunk_groups = [(dep, arr, dt0) for dep, arr, dt0 in ROUTES]
-        for ci in range(0, len(chunk_groups), 3):
-            chunk = chunk_groups[ci:ci + 3]
+    for dep, arr, date in ROUTES:
+        wd = WEEKDAYS[datetime.date.fromisoformat(date).weekday()]
+        for cab_en, cab_cn in CABINS:
             try:
-                by_date, rid = mcp.query_batch(chunk, cab_en)
+                items, rid = mcp.query_flights(dep, arr, date, cab_en)
                 if rid and rid not in req_ids:
                     req_ids.append(rid)
-            except Exception as e:
-                for dep, arr, date in chunk:
-                    errors.append(f"{date} {dep}→{arr} {cab_cn} 查询失败: {str(e)[:100]}")
-                continue
-            for dep, arr, date in chunk:
-                wd = WEEKDAYS[datetime.date.fromisoformat(date).weekday()]
-                items = by_date.get(date, [])
                 if not items:
                     errors.append(f"{date} {dep}→{arr} {cab_cn} 无匹配报价")
                     continue
@@ -288,20 +220,13 @@ def run():
                          it["currency"], it["seats"], it["red_eye"], it["direct_flag"], diff, is_min, it["channel"], it["option_id"], it["request_id"])
                     )
                     inserted.append((date, cab_cn, it))
+            except Exception as e:
+                errors.append(f"{date} {dep}→{arr} {cab_cn} 查询失败: {str(e)[:100]}")
 
     if inserted:
         con.execute("INSERT OR REPLACE INTO batches (batch_no, query_time, request_ids, row_count) VALUES (?,?,?,?)",
                     (cur_bno, now_full, "+".join(req_ids), len(inserted)))
         con.commit()
-    last_known = {}
-    for ce, cc in CABINS:
-        for (dep, arr, dt0) in ROUTES:
-            row = con.execute(
-                "SELECT total_price, flight_no, dep_time, batch_no FROM prices WHERE flight_date=? AND cabin=? ORDER BY batch_no DESC, total_price ASC LIMIT 1",
-                (dt0, cc)
-            ).fetchone()
-            if row:
-                last_known[(dt0, cc)] = row
     con.close()
     shutil.copy(DB_PATH, DB_BACKUP) if os.path.isdir(os.path.dirname(DB_BACKUP)) else None
 
@@ -326,11 +251,8 @@ def run():
     # archive script copies into repo scripts/
     sdir = os.path.join(REPO_DIR, "scripts")
     os.makedirs(sdir, exist_ok=True)
-    for fn in ("update_prices.py", "render_boards.py", "detail_template.html", "kanban_style.css", "price_alert.py"):
-        src_f = os.path.join(template_dir, fn) if os.path.exists(os.path.join(template_dir, fn)) else os.path.join(SYNC_DIR, fn)
-        dst_f = os.path.join(sdir, fn)
-        if os.path.abspath(src_f) != os.path.abspath(dst_f) and os.path.exists(src_f):
-            shutil.copy(src_f, dst_f)
+    for fn in ("update_prices.py", "render_boards.py", "detail_template.html", "kanban_style.css"):
+        shutil.copy(os.path.join(SYNC_DIR, fn), os.path.join(sdir, fn))
     subprocess.run(["git", "-C", REPO_DIR, "add", "-A", "index.html", "detail.html", "data", "csv", "scripts"], check=True)
     diff_check = subprocess.run(["git", "-C", REPO_DIR, "diff", "--cached", "--quiet"], capture_output=True)
     commit_hash = subprocess.run(["git", "-C", REPO_DIR, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
@@ -344,8 +266,6 @@ def run():
                 ok_push = True
                 break
             last_err = push.stderr[-400:]
-            # If remote moved ahead, rebase our batch commit on top of origin/main before next retry.
-            subprocess.run(["git", "-c", f"http.extraHeader=Authorization: Basic {basic}", "-C", REPO_DIR, "pull", "--rebase", "origin", "main"], capture_output=True, text=True)
             time.sleep(4)
         if not ok_push:
             print("git push failed:", last_err, file=sys.stderr)
@@ -353,8 +273,7 @@ def run():
         commit_hash = subprocess.run(["git", "-C", REPO_DIR, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
 
     # original-style briefing summary
-    cab_note = "双舱（经济+商务）" if len(cabins_now) == 2 else "仅经济舱（商务舱每 8h 更新）"
-    lines = [f"春节京福机票 · 第{cur_bno}批 · {now_dt.strftime('%m-%d %H:%M')}（本批新增 {len(inserted)} 条报价 · 本轮查：{cab_note}）"]
+    lines = [f"春节京福机票 · 第{cur_bno}批 · {now_dt.strftime('%m-%d %H:%M')}（本批新增 {len(inserted)} 条航班报价）"]
     min_all = None
     for dep, arr, date in ROUTES:
         dc = "北京→福州" if dep == "BJS" else "福州→北京"
@@ -368,11 +287,7 @@ def run():
                         min_all = (b["total_price"], date[5:], b["flight_no"])
                 parts.append(f"{cab_cn}：¥{b['total_price']}（{b['flight_no']} {render_boards.hm(b['dep_time'])}）")
             else:
-                lk = last_known.get((date, cab_cn))
-                if lk and all(cb[0] != cab_en for cb in cabins_now):
-                    parts.append(f"{cab_cn}：本轮跳过（最近 ¥{int(float(lk[0]))} {lk[1]} {render_boards.hm(lk[2])}）")
-                else:
-                    parts.append(f"{cab_cn}：暂无")
+                parts.append(f"{cab_cn}：暂无")
         lines.append(f"{int(date[5:7])}月{int(date[8:10])}日 {dc} " + "；".join(parts))
     under = [x for x in min_all] if min_all else []
     u_txt = "无" if (min_all and min_all[0] >= 1000) else (f"¥{min_all[0]}（{min_all[1]} {min_all[2]}）" if min_all else "—")
@@ -382,24 +297,6 @@ def run():
     if errors:
         lines.append("部分异常：" + "；".join(errors))
 
-    alert_hit = False
-    if inserted:
-        try:
-            alert_py = os.path.join(template_dir, "price_alert.py")
-            if not os.path.exists(alert_py):
-                alert_py = os.path.join(SYNC_DIR, "price_alert.py")
-            if os.path.exists(alert_py):
-                _env = dict(os.environ, DB_PATH=DB_PATH, GITHUB_TOKEN=token, GITHUB_REPOSITORY=f"{OWNER}/{REPO}")
-                _ar = subprocess.run(["python3", alert_py], env=_env, capture_output=True, text=True, timeout=60)
-                _out = _ar.stdout or ""
-                alert_hit = ("FEISHU_SENT_OK" in _out)
-                for _ln in _out.splitlines():
-                    if any(k in _ln for k in ("triggered", "sent", "response", "skip", "error")):
-                        print("[alert]", _ln)
-        except Exception as _ae:
-            print("[alert] skipped error:", _ae, file=sys.stderr)
-    if alert_hit:
-        lines.append("好价提醒：本轮已触发飞书推送")
     print("===REPORT_START===")
     print("\n".join(lines))
     print("===REPORT_END===")
