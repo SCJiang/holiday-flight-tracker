@@ -51,6 +51,10 @@ def ensure_repo(token):
     return basic
 
 
+class FatalQueryError(RuntimeError):
+    pass
+
+
 class VariflightMCP:
     def __init__(self):
         self.h = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
@@ -73,10 +77,10 @@ class VariflightMCP:
             f"cabin := '{cabin}', adults := 1) AS o "
             "WHERE o.option_id IS NOT NULL AND o.currency = 'CNY' AND o.adult_total IS NOT NULL AND o.transfers = 0 "
             "AND NOT EXISTS (SELECT 1 FROM UNNEST(o.legs) AS l(leg) CROSS JOIN UNNEST(leg.segments) AS s(seg) WHERE seg.share IS NOT FALSE) "
-            "ORDER BY o.adult_total, o.option_id LIMIT 40"
+            "ORDER BY o.adult_total, o.option_id LIMIT 200"
         )
         last_err = None
-        for _ in range(3):
+        for attempt in range(3):
             try:
                 self.i += 1
                 r = requests.post(MCP_URL, headers=self.h, json={
@@ -91,10 +95,10 @@ class VariflightMCP:
                 if payload is None:
                     payload = json.loads(text)
                 if payload.get("error"):
-                    raise RuntimeError(str(payload["error"])[:200])
+                    raise FatalQueryError(str(payload["error"])[:200])
                 res = payload.get("result", {})
                 if res.get("isError"):
-                    raise RuntimeError("工具返回错误")
+                    raise FatalQueryError("工具返回错误")
                 out = None
                 for c in res.get("content", []):
                     if c.get("type") == "text":
@@ -162,8 +166,14 @@ class VariflightMCP:
                     if fno not in best or it["total_price"] < best[fno]["total_price"]:
                         best[fno] = it
                 return sorted(best.values(), key=lambda x: (x["total_price"], x["dep_time"])), req_id
+            except FatalQueryError:
+                raise
             except Exception as e:
                 last_err = e
+                # Connection failures never reached billing; timeouts may already have been billed, retry at most once.
+                is_conn = isinstance(e, (requests.ConnectionError, requests.exceptions.ConnectTimeout))
+                if not is_conn or attempt >= 1:
+                    raise
                 time.sleep(2)
         raise last_err
 
