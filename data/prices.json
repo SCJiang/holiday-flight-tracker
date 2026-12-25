@@ -1,224 +1,344 @@
 {
-  "updated_at": "2026-12-26 01:54",
-  "batch_no": 5,
-  "total_rows": 685,
-  "batch_count": 5,
+  "updated_at": "2026-12-26 01:58:32",
+  "batch_no": 6,
+  "total_rows": 882,
+  "batch_count": 6,
   "watches": [
     {
-      "id": "BJS-FOC-2027-02-02-econ",
-      "name": "北京 → 福州 · 经济舱",
-      "dep_city": "BJS",
-      "arr_city": "FOC",
+      "id": "2027-02-02-economy",
       "date": "2027-02-02",
+      "cabin": "economy",
       "cabin_label": "经济舱",
-      "history": [
-        {
-          "ts": "2026-12-26 01:54",
-          "price": 1340,
-          "flight_nos": "CA1821",
-          "note": "CA1821 21:05-23:50"
-        }
-      ],
       "latest_price": 1340,
-      "min_info": "CA1821 21:05-23:50"
-    },
-    {
-      "id": "BJS-FOC-2027-02-03-econ",
-      "name": "北京 → 福州 · 经济舱",
-      "dep_city": "BJS",
-      "arr_city": "FOC",
-      "date": "2027-02-03",
-      "cabin_label": "经济舱",
+      "min_info": "CA1821",
       "history": [
         {
-          "ts": "2026-12-26 01:54",
-          "price": 1500,
-          "flight_nos": "MF8120",
-          "note": "MF8120 21:00-23:55"
-        }
-      ],
-      "latest_price": 1500,
-      "min_info": "MF8120 21:00-23:55"
-    },
-    {
-      "id": "BJS-FOC-2027-02-04-econ",
-      "name": "北京 → 福州 · 经济舱",
-      "dep_city": "BJS",
-      "arr_city": "FOC",
-      "date": "2027-02-04",
-      "cabin_label": "经济舱",
-      "history": [
+          "ts": "12-25 16:32",
+          "price": 1307
+        },
         {
-          "ts": "2026-12-26 01:54",
-          "price": 1500,
-          "flight_nos": "MF8120",
-          "note": "MF8120 21:00-23:55"
-        }
-      ],
-      "latest_price": 1500,
-      "min_info": "MF8120 21:00-23:55"
-    },
-    {
-      "id": "BJS-FOC-2027-02-05-econ",
-      "name": "北京 → 福州 · 经济舱",
-      "dep_city": "BJS",
-      "arr_city": "FOC",
-      "date": "2027-02-05",
-      "cabin_label": "经济舱",
-      "history": [
+          "ts": "12-26 01:03",
+          "price": 1340
+        },
         {
-          "ts": "2026-12-26 01:54",
-          "price": 1283,
-          "flight_nos": "CA1807",
-          "note": "CA1807 18:30-21:10"
+          "ts": "12-26 01:58",
+          "price": 1340
         }
-      ],
-      "latest_price": 1283,
-      "min_info": "CA1807 18:30-21:10"
+      ]
     },
     {
-      "id": "FOC-BJS-2027-02-12-econ",
-      "name": "福州 → 北京 · 经济舱",
-      "dep_city": "FOC",
-      "arr_city": "BJS",
-      "date": "2027-02-12",
-      "cabin_label": "经济舱",
-      "history": [
-        {
-          "ts": "2026-12-26 01:54",
-          "price": 2240,
-          "flight_nos": "CA1822",
-          "note": "CA1822 07:00-09:50"
-        }
-      ],
-      "latest_price": 2240,
-      "min_info": "CA1822 07:00-09:50"
-    },
-    {
-      "id": "FOC-BJS-2027-02-13-econ",
-      "name": "福州 → 北京 · 经济舱",
-      "dep_city": "FOC",
-      "arr_city": "BJS",
-      "date": "2027-02-13",
-      "cabin_label": "经济舱",
-      "history": [
-        {
-          "ts": "2026-12-26 01:54",
-          "price": 2150,
-          "flight_nos": "SC2204",
-          "note": "SC2204 17:15-20:10"
-        }
-      ],
-      "latest_price": 2150,
-      "min_info": "SC2204 17:15-20:10"
-    },
-    {
-      "id": "BJS-FOC-2027-02-02-biz",
-      "name": "北京 → 福州 · 商务舱",
-      "dep_city": "BJS",
-      "arr_city": "FOC",
+      "id": "2027-02-02-business",
       "date": "2027-02-02",
+      "cabin": "business",
       "cabin_label": "商务舱",
+      "latest_price": 2000,
+      "min_info": "CA1821",
       "history": [
         {
-          "ts": "2026-12-26 01:54",
-          "price": 2000,
-          "flight_nos": "CA1821",
-          "note": "CA1821 21:05-23:50"
+          "ts": "12-25 16:32",
+          "price": 2000
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2000
+        },
+        {
+          "ts": "12-26 01:58",
+          "price": 2000
         }
-      ],
-      "latest_price": 2000,
-      "min_info": "CA1821 21:05-23:50"
+      ]
     },
     {
-      "id": "BJS-FOC-2027-02-03-biz",
-      "name": "北京 → 福州 · 商务舱",
-      "dep_city": "BJS",
-      "arr_city": "FOC",
+      "id": "2027-02-03-economy",
       "date": "2027-02-03",
-      "cabin_label": "商务舱",
+      "cabin": "economy",
+      "cabin_label": "经济舱",
+      "latest_price": 1500,
+      "min_info": "MF8120",
       "history": [
         {
-          "ts": "2026-12-26 01:54",
-          "price": 2000,
-          "flight_nos": "CA1807",
-          "note": "CA1807 18:15-21:10"
+          "ts": "12-25 16:32",
+          "price": 1500
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 1500
+        },
+        {
+          "ts": "12-26 01:58",
+          "price": 1500
         }
-      ],
-      "latest_price": 2000,
-      "min_info": "CA1807 18:15-21:10"
+      ]
     },
     {
-      "id": "BJS-FOC-2027-02-04-biz",
-      "name": "北京 → 福州 · 商务舱",
-      "dep_city": "BJS",
-      "arr_city": "FOC",
+      "id": "2027-02-03-business",
+      "date": "2027-02-03",
+      "cabin": "business",
+      "cabin_label": "商务舱",
+      "latest_price": 2000,
+      "min_info": "CA1807",
+      "history": [
+        {
+          "ts": "12-25 16:32",
+          "price": 2000
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2000
+        },
+        {
+          "ts": "12-26 01:58",
+          "price": 2000
+        }
+      ]
+    },
+    {
+      "id": "2027-02-04-economy",
       "date": "2027-02-04",
-      "cabin_label": "商务舱",
+      "cabin": "economy",
+      "cabin_label": "经济舱",
+      "latest_price": 1500,
+      "min_info": "MF8120",
       "history": [
         {
-          "ts": "2026-12-26 01:54",
-          "price": 2000,
-          "flight_nos": "CA1821",
-          "note": "CA1821 21:05-23:50"
+          "ts": "12-24 08:58",
+          "price": 1500
+        },
+        {
+          "ts": "12-25 16:13",
+          "price": 1500
+        },
+        {
+          "ts": "12-25 16:25",
+          "price": 1500
+        },
+        {
+          "ts": "12-25 16:32",
+          "price": 1500
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 1500
+        },
+        {
+          "ts": "12-26 01:58",
+          "price": 1500
         }
-      ],
-      "latest_price": 2000,
-      "min_info": "CA1821 21:05-23:50"
+      ]
     },
     {
-      "id": "BJS-FOC-2027-02-05-biz",
-      "name": "北京 → 福州 · 商务舱",
-      "dep_city": "BJS",
-      "arr_city": "FOC",
+      "id": "2027-02-04-business",
+      "date": "2027-02-04",
+      "cabin": "business",
+      "cabin_label": "商务舱",
+      "latest_price": 2000,
+      "min_info": "CA1821",
+      "history": [
+        {
+          "ts": "12-24 08:58",
+          "price": 2000
+        },
+        {
+          "ts": "12-25 16:13",
+          "price": 2000
+        },
+        {
+          "ts": "12-25 16:25",
+          "price": 2000
+        },
+        {
+          "ts": "12-25 16:32",
+          "price": 2000
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2000
+        },
+        {
+          "ts": "12-26 01:58",
+          "price": 2000
+        }
+      ]
+    },
+    {
+      "id": "2027-02-05-economy",
       "date": "2027-02-05",
-      "cabin_label": "商务舱",
+      "cabin": "economy",
+      "cabin_label": "经济舱",
+      "latest_price": 1283,
+      "min_info": "CA1807",
       "history": [
         {
-          "ts": "2026-12-26 01:54",
-          "price": 2000,
-          "flight_nos": "CA1807",
-          "note": "CA1807 18:30-21:10"
+          "ts": "12-24 08:58",
+          "price": 1221
+        },
+        {
+          "ts": "12-25 16:13",
+          "price": 1277
+        },
+        {
+          "ts": "12-25 16:25",
+          "price": 1277
+        },
+        {
+          "ts": "12-25 16:32",
+          "price": 1277
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 1283
+        },
+        {
+          "ts": "12-26 01:58",
+          "price": 1283
         }
-      ],
+      ]
+    },
+    {
+      "id": "2027-02-05-business",
+      "date": "2027-02-05",
+      "cabin": "business",
+      "cabin_label": "商务舱",
       "latest_price": 2000,
-      "min_info": "CA1807 18:30-21:10"
+      "min_info": "CA1807",
+      "history": [
+        {
+          "ts": "12-24 08:58",
+          "price": 2000
+        },
+        {
+          "ts": "12-25 16:13",
+          "price": 2000
+        },
+        {
+          "ts": "12-25 16:25",
+          "price": 2000
+        },
+        {
+          "ts": "12-25 16:32",
+          "price": 2000
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2000
+        },
+        {
+          "ts": "12-26 01:58",
+          "price": 2000
+        }
+      ]
     },
     {
-      "id": "FOC-BJS-2027-02-12-biz",
-      "name": "福州 → 北京 · 商务舱",
-      "dep_city": "FOC",
-      "arr_city": "BJS",
+      "id": "2027-02-12-economy",
       "date": "2027-02-12",
-      "cabin_label": "商务舱",
+      "cabin": "economy",
+      "cabin_label": "经济舱",
+      "latest_price": 2240,
+      "min_info": "CA1822",
       "history": [
         {
-          "ts": "2026-12-26 01:54",
-          "price": 2600,
-          "flight_nos": "CA1822",
-          "note": "CA1822 07:00-09:50"
+          "ts": "12-25 16:32",
+          "price": 2150
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2240
+        },
+        {
+          "ts": "12-26 01:58",
+          "price": 2240
         }
-      ],
-      "latest_price": 2600,
-      "min_info": "CA1822 07:00-09:50"
+      ]
     },
     {
-      "id": "FOC-BJS-2027-02-13-biz",
-      "name": "福州 → 北京 · 商务舱",
-      "dep_city": "FOC",
-      "arr_city": "BJS",
-      "date": "2027-02-13",
+      "id": "2027-02-12-business",
+      "date": "2027-02-12",
+      "cabin": "business",
       "cabin_label": "商务舱",
+      "latest_price": 2600,
+      "min_info": "CA1822",
       "history": [
         {
-          "ts": "2026-12-26 01:54",
-          "price": 2700,
-          "flight_nos": "CA1822",
-          "note": "CA1822 07:00-09:50"
+          "ts": "12-25 16:32",
+          "price": 2600
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2600
+        },
+        {
+          "ts": "12-26 01:58",
+          "price": 2600
         }
-      ],
+      ]
+    },
+    {
+      "id": "2027-02-13-economy",
+      "date": "2027-02-13",
+      "cabin": "economy",
+      "cabin_label": "经济舱",
+      "latest_price": 2150,
+      "min_info": "SC2204",
+      "history": [
+        {
+          "ts": "12-24 08:58",
+          "price": 1840
+        },
+        {
+          "ts": "12-25 16:13",
+          "price": 2129
+        },
+        {
+          "ts": "12-25 16:25",
+          "price": 2129
+        },
+        {
+          "ts": "12-25 16:32",
+          "price": 2129
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2150
+        },
+        {
+          "ts": "12-26 01:58",
+          "price": 2150
+        }
+      ]
+    },
+    {
+      "id": "2027-02-13-business",
+      "date": "2027-02-13",
+      "cabin": "business",
+      "cabin_label": "商务舱",
       "latest_price": 2700,
-      "min_info": "CA1822 07:00-09:50"
+      "min_info": "CA1822",
+      "history": [
+        {
+          "ts": "12-24 08:58",
+          "price": 2700
+        },
+        {
+          "ts": "12-25 16:13",
+          "price": 2700
+        },
+        {
+          "ts": "12-25 16:25",
+          "price": 2700
+        },
+        {
+          "ts": "12-25 16:32",
+          "price": 2700
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2700
+        },
+        {
+          "ts": "12-26 01:58",
+          "price": 2700
+        }
+      ]
     }
   ]
 }
