@@ -187,6 +187,20 @@ def run():
             shutil.copy(DB_BACKUP, DB_PATH)
         elif os.path.exists(repo_db):
             shutil.copy(repo_db, DB_PATH)
+    # If another runner pushed a newer batch to GitHub, adopt that DB so batch_no never forks or overwrites.
+    def _max_batch(path):
+        try:
+            c = sqlite3.connect(path)
+            v = c.execute("SELECT COALESCE(MAX(batch_no), 0) FROM batches").fetchone()[0]
+            c.close()
+            return int(v)
+        except Exception:
+            return 0
+    if os.path.exists(repo_db) and _max_batch(repo_db) > _max_batch(DB_PATH):
+        shutil.copy(DB_PATH, DB_PATH + ".local.bak") if os.path.exists(DB_PATH) else None
+        shutil.copy(repo_db, DB_PATH)
+        shutil.copy(DB_PATH, DB_BACKUP) if os.path.isdir(os.path.dirname(DB_BACKUP)) else None
+        print(f"adopted repo master DB (batch {_max_batch(DB_PATH)})")
 
     now_dt = datetime.datetime.now(TZ)
     now_full = now_dt.strftime("%Y-%m-%d %H:%M:%S")
@@ -276,6 +290,8 @@ def run():
                 ok_push = True
                 break
             last_err = push.stderr[-400:]
+            # If remote moved ahead, rebase our batch commit on top of origin/main before next retry.
+            subprocess.run(["git", "-c", f"http.extraHeader=Authorization: Basic {basic}", "-C", REPO_DIR, "pull", "--rebase", "origin", "main"], capture_output=True, text=True)
             time.sleep(4)
         if not ok_push:
             print("git push failed:", last_err, file=sys.stderr)
