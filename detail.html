@@ -587,10 +587,11 @@ function renderTable(flights){
   let html=tipHtml+'<table class="tbl"><thead><tr><th class="l">航班</th><th class="l">起降时刻</th><th>含税总价</th><th>较上次</th><th class="hm hide-m">较首日</th><th class="hide-m">余座</th><th class="l hide-m">近期走势</th></tr></thead><tbody>';
   list.forEach(f=>{
     const m=f.m, cur=f.cur;
+    const ac = (MAN.acPlan||{})[curDate+'|'+m.fno];
     const price = cur ? '<span class="pcell">¥'+fmtN(cur.total)+'</span>'+(cur.total<1000?'<span class="low-pill">&lt;1k</span>':'')+'<div class="psub">票面 '+fmtN(cur.fare)+' + 税 '+fmtN(cur.tax)+'</div>' : '<span class="flat">暂无</span>';
     const depT = m.depT?m.depA+m.depT:m.depA, arrT = m.arrT?m.arrA+m.arrT:m.arrA;
     html+='<tr class="ftr" data-k="'+esc(m.fno)+'">'+
-      '<td class="l"><div class="fnobox">'+airLogo(m.fno,22)+'<div><div class="fno">'+esc(m.fno)+'</div><div class="air">'+esc(m.air)+'</div></div></div></td>'+
+      '<td class="l"><div class="fnobox">'+airLogo(m.fno,22)+'<div><div class="fno">'+esc(m.fno)+'</div><div class="air">'+esc(m.air)+(ac&&ac.m?' · '+esc(ac.m):'')+'</div></div></div></td>'+
       '<td class="l"><div class="tm">'+m.dep+' – '+m.arr+'</div><div class="apt">'+esc(depT)+' → '+esc(arrT)+(m.dur?' · '+m.dur+'分':'')+'</div></td>'+
       '<td>'+price+'</td><td>'+badgeHtml(f.diffPrev, f.prev)+'</td><td class="hm hide-m">'+badgeHtml(f.diffFirst, f.first)+'</td>'+
       '<td class="hide-m">'+(cur&&cur.seats!==null&&cur.seats>=0?cur.seats:'-')+'</td>'+
@@ -608,7 +609,7 @@ function renderTable(flights){
       const slice = showAll ? his : his.slice(0,20);
       const moreBtn = (!showAll && his.length>20) ? '<div style="margin-top:8px"><button class="mini-btn" id="btnMoreHist" type="button">显示全部 '+his.length+' 次</button></div>' : '';
       html+='<tr class="exp"><td colspan="7"><div class="hgrid"><div class="hbox">'+
-        '<b style="display:inline-flex;align-items:center;gap:6px">'+airLogo(m.fno,20)+esc(m.fno)+'</b> · '+esc(m.air)+'<div class="hkv">'+esc(depT)+' → '+esc(arrT)+'<br>'+m.dep+' – '+m.arr+'（'+(m.dur||'-')+' 分钟）<br>累计 '+his.length+' 次报价</div>'+
+        '<b style="display:inline-flex;align-items:center;gap:6px">'+airLogo(m.fno,20)+esc(m.fno)+'</b> · '+esc(m.air)+'<div class="hkv">'+esc(depT)+' → '+esc(arrT)+'<br>'+m.dep+' – '+m.arr+'（'+(m.dur||'-')+' 分钟）'+(ac&&ac.full?('<br>拟使用机型：<b>'+esc(ac.full)+'</b>'+(ac.c?'（'+esc(ac.c)+'）':'')+(ac.s?' · '+esc(ac.s):'')):'')+'<br>累计 '+his.length+' 次报价</div>'+
         (cur?('<div class="hkv">票面 <b>¥'+fmtN(cur.fare)+'</b><br>机建燃油 <b>¥'+fmtN(cur.tax)+'</b></div>'):'')+
         '</div><div><div class="htblwrap"><table class="htbl"><thead><tr><th>查询时间</th><th>票面</th><th>税费</th><th>含税价</th><th>较上一批</th></tr></thead><tbody>'+
         slice.join('')+'</tbody></table></div>'+moreBtn+'</div></div></td></tr>';

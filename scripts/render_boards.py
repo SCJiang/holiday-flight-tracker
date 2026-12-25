@@ -310,10 +310,18 @@ __TAIL_JS__</body></html>"""
         f.write(index_html)
 
     # ---- detail chunks & manifest ----
+    ac_plan = {}
+    try:
+        _ac_con = sqlite3.connect(db_path)
+        for _r in _ac_con.execute("SELECT flight_date, flight_no, code, model, full_model, size FROM aircraft_plan"):
+            ac_plan[f"{_r[0]}|{_r[1]}"] = {"c": _r[2] or "", "m": _r[3] or "", "full": _r[4] or _r[3] or "", "s": _r[5] or ""}
+        _ac_con.close()
+    except Exception:
+        pass
     manifest = {
         "now": cn_time(last_qt), "batch": last_bno,
         "targets": [{k: t[k] for k in ("d", "label", "short", "dc", "ac", "sub", "tag")} for t in TARGETS],
-        "bs": bs_nums, "labs": labs,
+        "bs": bs_nums, "labs": labs, "acPlan": ac_plan,
     }
     with open(os.path.join(repo_dir, "data", "manifest.js"), "w", encoding="utf-8") as f:
         f.write("window.MANIFEST = " + json.dumps(manifest, ensure_ascii=False) + ";\n")
