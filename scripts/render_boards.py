@@ -40,8 +40,31 @@ def cn_time(qt):
         return qt
 
 
-def spark_svg(pts, color):
-    # pts: list of (label, price)
+def smooth_xy(xs, ys):
+    n = len(xs)
+    if n == 0:
+        return ""
+    if n == 1:
+        return f"M{xs[0]} {ys[0]}"
+    dx = [xs[i + 1] - xs[i] for i in range(n - 1)]
+    dy = [ys[i + 1] - ys[i] for i in range(n - 1)]
+    d = [dy[i] / dx[i] if dx[i] else 0.0 for i in range(n - 1)]
+    m = [0.0] * n
+    m[0], m[n - 1] = d[0], d[-1]
+    for i in range(1, n - 1):
+        if d[i - 1] * d[i] <= 0:
+            m[i] = 0.0
+        else:
+            sgn = 1.0 if d[i] > 0 else -1.0
+            m[i] = sgn * min(abs((d[i - 1] + d[i]) / 2.0), 3.0 * min(abs(d[i - 1]), abs(d[i])))
+    out = [f"M{xs[0]:.1f} {ys[0]:.1f}"]
+    for i in range(n - 1):
+        h = dx[i] / 3.0
+        out.append(f"C{xs[i] + h:.1f} {ys[i] + m[i] * h:.1f} {xs[i + 1] - h:.1f} {ys[i + 1] - m[i + 1] * h:.1f} {xs[i + 1]:.1f} {ys[i + 1]:.1f}")
+    return "".join(out)
+
+
+def spark_svg(pts, color, uid=0):
     if not pts:
         return ""
     pts = pts[-16:]
@@ -49,23 +72,28 @@ def spark_svg(pts, color):
     vals = [p for _, p in pts]
     vmin, vmax = min(vals), max(vals)
     span = vmax - vmin
-    xs = [180.0] if n == 1 else [round(6.0 + i * 348.0 / (n - 1), 1) for i in range(n)]
-    ys = [23.0] if span == 0 else [round(8.0 + (vmax - v) * 30.0 / span, 1) for v in vals]
-    out = ['<svg viewBox="0 0 360 56" width="100%" style="display:block">',
-           '<line stroke="#eef0f3" stroke-width="1" x1="6" x2="354" y1="40.0" y2="40.0"/>']
+    xs = [180.0] if n == 1 else [round(8.0 + i * 344.0 / (n - 1), 1) for i in range(n)]
+    ys = [30.0] * n if span == 0 else [round(9.0 + (vmax - v) * 40.0 / span, 1) for v in vals]
+    gid = f"sg{uid}"
+    out = [f'<svg viewBox="0 0 360 72" width="100%" style="display:block;overflow:visible">',
+           '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">'
+           f'<stop offset="0%" stop-color="{color}" stop-opacity="0.22"/>'
+           f'<stop offset="100%" stop-color="{color}" stop-opacity="0"/></linearGradient></defs>',
+           '<line x1="8" x2="352" y1="54" y2="54" stroke="rgba(148,163,184,.28)" stroke-width="1" stroke-dasharray="3 3"/>']
     if n >= 2:
-        d = "M" + " L".join(f"{x} {y}" for x, y in zip(xs, ys))
-        out.append(f'<path d="{d}" fill="none" stroke="{color}" stroke-linecap="round" stroke-width="1.8"/>')
+        d = smooth_xy(xs, ys)
+        area = d + f" L{xs[-1]:.1f} 54 L{xs[0]:.1f} 54 Z"
+        out.append(f'<path class="sarea" d="{area}" fill="url(#{gid})"/>')
+        out.append(f'<path class="sline" d="{d}" fill="none" stroke="{color}" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/>')
     last_x, last_y = xs[-1], ys[-1]
-    tx = round(min(max(last_x - 32.0, 2.0), 322.0), 1)
-    ty = round(max(last_y - 6.0, 11.0), 1)
-    out.append(f'<circle cx="{last_x}" cy="{last_y}" fill="{color}" r="2.4"/>')
-    for x, y in zip(xs[:-1], ys[:-1]):
-        out.append(f'<circle cx="{x}" cy="{y}" fill="{color}" r="2.4"/>')
-    out.append(f'<text fill="{color}" font-size="10" x="{tx}" y="{ty}">¥{vals[-1]}</text>')
-    out.append(f'<text fill="#9ca3af" font-size="10" x="6" y="54">{html.escape(pts[0][0])}</text>')
+    out.append(f'<circle cx="{last_x}" cy="{last_y}" r="5" fill="{color}" opacity="0.18"/>')
+    out.append(f'<circle cx="{last_x}" cy="{last_y}" r="2.8" fill="{color}"/>')
+    same_day = pts[0][0][:5] == pts[-1][0][:5] and len(pts) > 1
+    l_lab = pts[0][0][6:] if same_day else pts[0][0][:5]
+    r_lab = (pts[-1][0][6:] if same_day else pts[-1][0][:5])
+    out.append(f'<text fill="#94a3b8" font-size="11" x="8" y="69">{html.escape(l_lab)}</text>')
     if n >= 2:
-        out.append(f'<text fill="#9ca3af" font-size="10" text-anchor="end" x="354" y="54">{html.escape(pts[-1][0])}</text>')
+        out.append(f'<text fill="#94a3b8" font-size="11" text-anchor="end" x="352" y="69">{html.escape(r_lab)}</text>')
     out.append('</svg>')
     return "".join(out)
 
@@ -87,9 +115,27 @@ def render_all(db_path, repo_dir, sync_dir):
         r["tot_i"] = to_int(r["total_price"]) or 0
         by_batch_date_cab[(r["batch_no"], r["flight_date"], r["cabin"])].append(r)
 
+    icon_sprite = (
+        '<svg xmlns="http://www.w3.org/2000/svg" style="display:none">'
+        '<symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>'
+        '<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></symbol>'
+        '<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>'
+        '<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>'
+        '<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>'
+        '<symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8V4z"/></symbol>'
+        '<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>'
+        '<symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>'
+        '<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>'
+        '</svg>'
+    )
+
+    short_sub = {"节前出发": "节前", "假期前一天": "假期前日", "假期第一天 · 除夕": "除夕",
+                 "假期倒数第二天": "倒数第 2 天", "假期最后一天": "假期最后一日"}
+
     # build kanban cards
     cards_html = []
-    all_min_series = {}  # (date, cabin) -> list of (lab, price, batch_no)
+    all_min_series = {}
+    spark_uid = 0
     for t in TARGETS:
         is_ret = t["dc"] != "北京"
         c_cards_cls = "card retcard" if is_ret else "card"
@@ -108,28 +154,29 @@ def render_all(db_path, repo_dir, sync_dir):
                 diff = series[-1][1] - prev_p
                 pct = abs(diff) / prev_p * 100 if prev_p else 0
                 if diff > 0:
-                    badge = f'<span class="badge up">▲ ¥{diff} (+{pct:.1f}%)</span>'
+                    badge = f'<span class="badge up" title="较上批 +¥{diff}">▲ {pct:.1f}%</span>'
                 elif diff < 0:
-                    badge = f'<span class="badge down">▼ ¥{abs(diff)} (-{pct:.1f}%)</span>'
+                    badge = f'<span class="badge down" title="较上批 -¥{abs(diff)}">▼ {pct:.1f}%</span>'
                 else:
                     badge = '<span class="badge flat">— 持平</span>'
             latest_rows = sorted(by_batch_date_cab.get((last_bno, t["d"], cab_label), []), key=lambda r: r["tot_i"])
             if latest_rows and series:
                 cur = series[-1][1]
                 best = latest_rows[0]
-                pval = f"¥{cur}"
-                meta = f'{html.escape(best["flight_no"])} · {hm(best["dep_time"])} 起飞'
+                pval = f"¥{cur:,}"
+                meta = f'{html.escape(best["flight_no"])} · {hm(best["dep_time"])}'
                 frows = "".join(
                     f'<div class="frow"><span class="fno">{html.escape(r["flight_no"])}</span>'
                     f'<span class="ft">{hm(r["dep_time"])}–{hm(r["arr_time"])}</span>'
-                    f'<span class="fp">¥{r["tot_i"]}</span></div>'
+                    f'<span class="fp">¥{r["tot_i"]:,}</span></div>'
                     for r in latest_rows[:3]
                 )
-                det = f"<details><summary>最低 3 班</summary>{frows}</details>"
+                det = f'<details><summary><span>低价前 3 班</span><svg class="ic"><use href="#i-chev"/></svg></summary><div class="frows">{frows}</div></details>'
             else:
-                pval, meta, det = None, "本组暂无报价", ""
+                pval, meta, det = None, "暂无报价", ""
             pval_html = f'<div class="pval">{pval}</div>' if pval else '<div class="pval empty">暂无</div>'
-            sp = spark_svg([(l, p) for l, p, _ in series], color)
+            sp = spark_svg([(l, p) for l, p, _ in series], color, spark_uid)
+            spark_uid += 1
             fin_html = ""
             if series:
                 cur_p = series[-1][1]
@@ -140,51 +187,50 @@ def render_all(db_path, repo_dir, sync_dir):
                     df = cur_p - series[0][1]
                     pf = abs(df) / series[0][1] * 100 if series[0][1] else 0
                     if df > 0:
-                        f_cls, f_txt = "up", f"▲ ¥{df} (+{pf:.1f}%)"
+                        f_cls, f_txt = "up", f"+¥{df:,} (+{pf:.1f}%)"
                     elif df < 0:
-                        f_cls, f_txt = "down", f"▼ ¥{abs(df)} (-{pf:.1f}%)"
+                        f_cls, f_txt = "down", f"-¥{abs(df):,} (-{pf:.1f}%)"
                     else:
-                        f_cls, f_txt = "flat", "— 持平"
+                        f_cls, f_txt = "flat", "持平"
                 else:
-                    f_cls, f_txt = "flat", "首批基准"
-                mid_lab = "区间平稳" if hi_s == lo_s else f"区间位置 {pos_pct:.0f}%"
+                    f_cls, f_txt = "flat", "基准"
                 fin_html = (
                     f'<div class="fin"><div class="fin-row"><span>较首日</span><b class="{f_cls}">{f_txt}</b></div>'
-                    f'<div class="posbar" title="监控以来最低—最高价格区间位置"><i style="left:{pos_pct}%"></i></div>'
-                    f'<div class="poslabs"><span>低 ¥{lo_s}</span><span>{mid_lab}</span><span>高 ¥{hi_s}</span></div></div>'
+                    f'<div class="posbar" title="历史最低至最高区间位置"><i style="left:{pos_pct}%"></i></div>'
+                    f'<div class="poslabs"><span>¥{lo_s:,}</span><span>¥{hi_s:,}</span></div></div>'
                 )
             cabins_html.append(
                 f'<div class="cabin"><div class="chead"><span class="dot" style="background:{color}"></span>'
-                f'<span class="cname">{cab_label}</span>{badge}</div>{pval_html}'
-                f'<div class="meta">{html.escape(meta)}</div><div class="spark">{sp}</div>{fin_html}{det}</div>'
+                f'<span class="cname">{cab_label}</span>{badge}</div>'
+                f'<div class="prow">{pval_html}<div class="meta">{html.escape(meta)}</div></div>'
+                f'<div class="spark">{sp}</div>{fin_html}{det}</div>'
             )
-        croute = f'{t["sub"]} · {t["dc"]} → {t["ac"]}'
+        croute = f'{t["dc"]} → {t["ac"]} · {short_sub.get(t["sub"], t["sub"])}'
         tag_cls = "tag ret" if is_ret else "tag go"
+        tag_txt = "返程" if is_ret else "去程"
         cards_html.append(
-            f'<section class="{c_cards_cls}"><div class="ctop"><div class="cdate">{t["label"]}'
-            f'<span class="{tag_cls}">{t["tag"]}</span></div><div class="croute">{html.escape(croute)}</div></div>'
-            f'<div class="csplit">{"".join(cabins_html)}</div>'
-            f'<a class="clink" href="detail.html?d={t["d"]}">查看全部航班与逐班趋势 →</a></section>'
+            f'<section class="{c_cards_cls}"><div class="ctop"><div class="cdate">{t["label"]}</div>'
+            f'<span class="{tag_cls}">{tag_txt}</span></div><div class="croute">{html.escape(croute)}</div>'
+            f'{"".join(cabins_html)}'
+            f'<a class="clink" href="detail.html?d={t["d"]}"><span>逐班趋势与明细</span><svg class="ic"><use href="#i-arrow"/></svg></a></section>'
         )
 
-    # under-1000 line
     cur_all = by_batch_date_cab
     latest_econ = [r for (bn, d, c), rr in cur_all.items() if bn == last_bno and c == "经济舱" for r in rr]
     under = [r for r in latest_econ if r["tot_i"] < 1000]
     if under:
         under.sort(key=lambda r: r["tot_i"])
-        parts = [f'{r["flight_date"][5:]} {html.escape(r["flight_no"])} ¥{r["tot_i"]}' for r in under[:5]]
-        alert_html = f'<div class="alert">🔔 低于1000元提醒：{" ｜ ".join(parts)}</div>'
+        items = "".join(f'<span class="a-item">{r["flight_date"][5:]} {html.escape(r["flight_no"])} ¥{r["tot_i"]:,}</span>' for r in under[:5])
+        alert_html = f'<div class="alert"><svg class="ic"><use href="#i-bell"/></svg><span>千元内好价</span>{items}</div>'
     else:
         if latest_econ:
             best = min(latest_econ, key=lambda r: r["tot_i"])
-            rt = "北京→福州" if best["dep_airport"] in ("PEK", "PKX") else "福州→北京"
-            ok_txt = f'1000 元以内：无 ｜ 当前最低 ¥{best["tot_i"]}（{best["flight_date"][5:]} 经济舱 {rt} {html.escape(best["flight_no"])}）'
+            alert_html = (f'<div class="okline"><span class="okdot"></span><span>千元内暂无</span>'
+                          f'<span>· 当前最低 <b>¥{best["tot_i"]:,}</b></span>'
+                          f'<span class="oksub">{best["flight_date"][5:]} 经济舱 {html.escape(best["flight_no"])}</span></div>')
         else:
-            ok_txt = "1000 元以内：无"
-        alert_html = f'<div class="okline"><span class="okdot"></span>{ok_txt}</div>'
+            alert_html = '<div class="okline"><span class="okdot"></span><span>千元内暂无</span></div>'
 
-    # build ticker tape
     tape_items = []
     for t in TARGETS:
         for cab_en, cab_short in (("economy", "经济"), ("business", "商务")):
@@ -196,37 +242,62 @@ def render_all(db_path, repo_dir, sync_dir):
                     pp = abs(dd) / sr[-2][1] * 100 if sr[-2][1] else 0
                     cls = "up" if dd > 0 else "down"
                     arr = "▲" if dd > 0 else "▼"
-                    chg_h = f'<span class="tchg {cls}">{arr} {abs(dd)} ({pp:.1f}%)</span>'
+                    chg_h = f'<span class="tchg {cls}">{arr} {pp:.1f}%</span>'
                 else:
-                    chg_h = '<span class="tchg flat">— 持平</span>'
-                tape_items.append(f'<div class="titem"><span class="troute">{t["tag"]} {t["short"]} {cab_short}</span><b class="tprice">¥{cur_p}</b>{chg_h}</div>')
+                    chg_h = '<span class="tchg flat">—</span>'
+                tape_items.append(f'<div class="titem"><span class="troute">{t["tag"]} {t["short"]} {cab_short}</span><b class="tprice">¥{cur_p:,}</b>{chg_h}</div>')
     half = "".join(tape_items)
     tape_html = (
-        f'<div class="tape-wrap"><div class="tape-label">行情速览</div>'
+        f'<div class="tape-wrap"><div class="tape-label"><svg class="ic"><use href="#i-chart"/></svg>速览</div>'
         f'<div class="tape-view"><div class="tape-track" id="tapeTrack"><div class="tape-half">{half}</div><div class="tape-half">{half}</div></div></div>'
-        f'<button class="tape-toggle" id="tapeToggle" type="button" title="暂停或播放滚动">暂停</button></div>'
+        f'<button class="tape-toggle" id="tapeToggle" type="button" aria-label="暂停或播放滚动"><svg class="ic" id="tapeIc"><use href="#i-pause"/></svg></button></div>'
     ) if half else ""
 
     style = open(os.path.join(sync_dir, "kanban_style.css"), encoding="utf-8").read()
-    index_html = f'''<!DOCTYPE html>
+    index_tpl = """<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta content="width=device-width,initial-scale=1" name="viewport">
-__HEAD_THEME_JS__
+<script>try{if(localStorage.getItem("hft_dark")==="1")document.documentElement.classList.add("dark");}catch(e){}</script>
 <title>春节京福机票看板</title>
 <style>
-{style}
+__STYLE__
 </style></head>
-<body><div class="wrap">
+<body>__ICON_SPRITE__<div class="wrap">
 <div class="top">
-  <div><h1>2027 春节 北京⇄福州 机票</h1><div class="time" style="margin-top:5px">更新于 {cn_time(last_qt)} · 第 {last_bno} 批 · 每 4 小时一次</div></div>
-  <div class="top-actions"><button class="theme-btn" id="themeBtn" type="button">深色行情</button><a class="detail-btn" href="detail.html">航班明细与趋势（可选日期） →</a></div>
+  <div class="brand"><div class="brand-ic"><svg class="ic"><use href="#i-plane"/></svg></div>
+  <div><h1>2027 春节 北京⇄福州</h1><div class="time">更新 {now_txt} · 每 4 小时自动刷新</div></div></div>
+  <div class="top-actions"><button class="theme-btn" id="themeBtn" type="button"><svg class="ic" id="themeIc"><use href="#i-moon"/></svg><span id="themeTxt">深色</span></button><a class="detail-btn" href="detail.html"><svg class="ic"><use href="#i-chart"/></svg>航班明细</a></div>
 </div>
-{alert_html}
-{tape_html}
-<div class="grid">{"".join(cards_html)}</div>
-<div class="foot">监测范围：2/2–2/5 北京→福州，2/12–2/13 福州→北京（仅直飞、非共享）<br>含税总价 = 票面价 + 机建 50 元 + 燃油附加费 150 元（800km 以上，随出票日标准浮动）。走势图显示最近 16 次查询最低含税价，徽标为与上一有效批次相比的变化。</div>
-</div>__TAIL_JS__</body></html>'''
-    index_html = index_html.replace('__HEAD_THEME_JS__', '<script>try{if(localStorage.getItem("hft_dark")==="1")document.documentElement.classList.add("dark");}catch(e){}</script>').replace('__TAIL_JS__', "<script>\n(function(){\n  var btn=document.getElementById('themeBtn');\n  function sync(){ if(btn) btn.textContent=document.documentElement.classList.contains('dark')?'浅色模式':'深色行情'; }\n  if(btn){ btn.onclick=function(){ var d=document.documentElement.classList.toggle('dark'); try{localStorage.setItem('hft_dark',d?'1':'0');}catch(e){} sync(); }; }\n  sync();\n  var tt=document.getElementById('tapeToggle');\n  if(tt){ tt.onclick=function(){ var tr=document.getElementById('tapeTrack'); if(!tr)return; var p=tr.classList.toggle('paused'); tt.textContent=p?'播放':'暂停'; }; }\n})();\n</script>")
+__ALERT__
+__TAPE__
+<div class="grid">__CARDS__</div>
+<div class="foot">直飞非共享 · 含税总价 · 红色上涨 绿色下跌</div>
+</div>
+__TAIL_JS__</body></html>"""
+    tail_js = """<script>
+(function(){
+  var btn=document.getElementById('themeBtn');
+  function syncTheme(){
+    var d=document.documentElement.classList.contains('dark');
+    var t=document.getElementById('themeTxt'), ic=document.getElementById('themeIc');
+    if(t) t.textContent=d?'浅色':'深色';
+    if(ic) ic.innerHTML='<use href="#'+(d?'i-sun':'i-moon')+'"/>';
+  }
+  if(btn){ btn.onclick=function(){ var d=document.documentElement.classList.toggle('dark'); try{localStorage.setItem('hft_dark',d?'1':'0');}catch(e){} syncTheme(); }; }
+  syncTheme();
+  var tt=document.getElementById('tapeToggle');
+  if(tt){ tt.onclick=function(){
+    var tr=document.getElementById('tapeTrack'); if(!tr)return;
+    var p=tr.classList.toggle('paused');
+    var ic=document.getElementById('tapeIc');
+    if(ic) ic.innerHTML='<use href="#'+(p?'i-play':'i-pause')+'"/>';
+  }; }
+})();
+</script>"""
+    index_html = (index_tpl.replace("__STYLE__", style).replace("__ICON_SPRITE__", icon_sprite)
+                  .replace("{now_txt}", cn_time(last_qt)).replace("__ALERT__", alert_html)
+                  .replace("__TAPE__", tape_html).replace("__CARDS__", "".join(cards_html))
+                  .replace("__TAIL_JS__", tail_js))
     os.makedirs(os.path.join(repo_dir, "data"), exist_ok=True)
     with open(os.path.join(repo_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(index_html)
