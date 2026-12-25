@@ -1,0 +1,296 @@
+{
+  "updated_at": "2026-12-26 01:03:59",
+  "batch_no": 5,
+  "total_rows": 685,
+  "batch_count": 5,
+  "watches": [
+    {
+      "id": "2027-02-02-economy",
+      "date": "2027-02-02",
+      "cabin": "economy",
+      "cabin_label": "经济舱",
+      "latest_price": 1340,
+      "min_info": "CA1821",
+      "history": [
+        {
+          "ts": "12-25 16:32",
+          "price": 1307
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 1340
+        }
+      ]
+    },
+    {
+      "id": "2027-02-02-business",
+      "date": "2027-02-02",
+      "cabin": "business",
+      "cabin_label": "商务舱",
+      "latest_price": 2000,
+      "min_info": "CA1821",
+      "history": [
+        {
+          "ts": "12-25 16:32",
+          "price": 2000
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2000
+        }
+      ]
+    },
+    {
+      "id": "2027-02-03-economy",
+      "date": "2027-02-03",
+      "cabin": "economy",
+      "cabin_label": "经济舱",
+      "latest_price": 1500,
+      "min_info": "MF8120",
+      "history": [
+        {
+          "ts": "12-25 16:32",
+          "price": 1500
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 1500
+        }
+      ]
+    },
+    {
+      "id": "2027-02-03-business",
+      "date": "2027-02-03",
+      "cabin": "business",
+      "cabin_label": "商务舱",
+      "latest_price": 2000,
+      "min_info": "CA1807",
+      "history": [
+        {
+          "ts": "12-25 16:32",
+          "price": 2000
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2000
+        }
+      ]
+    },
+    {
+      "id": "2027-02-04-economy",
+      "date": "2027-02-04",
+      "cabin": "economy",
+      "cabin_label": "经济舱",
+      "latest_price": 1500,
+      "min_info": "MF8120",
+      "history": [
+        {
+          "ts": "12-24 08:58",
+          "price": 1500
+        },
+        {
+          "ts": "12-25 16:13",
+          "price": 1500
+        },
+        {
+          "ts": "12-25 16:25",
+          "price": 1500
+        },
+        {
+          "ts": "12-25 16:32",
+          "price": 1500
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 1500
+        }
+      ]
+    },
+    {
+      "id": "2027-02-04-business",
+      "date": "2027-02-04",
+      "cabin": "business",
+      "cabin_label": "商务舱",
+      "latest_price": 2000,
+      "min_info": "CA1821",
+      "history": [
+        {
+          "ts": "12-24 08:58",
+          "price": 2000
+        },
+        {
+          "ts": "12-25 16:13",
+          "price": 2000
+        },
+        {
+          "ts": "12-25 16:25",
+          "price": 2000
+        },
+        {
+          "ts": "12-25 16:32",
+          "price": 2000
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2000
+        }
+      ]
+    },
+    {
+      "id": "2027-02-05-economy",
+      "date": "2027-02-05",
+      "cabin": "economy",
+      "cabin_label": "经济舱",
+      "latest_price": 1283,
+      "min_info": "CA1807",
+      "history": [
+        {
+          "ts": "12-24 08:58",
+          "price": 1221
+        },
+        {
+          "ts": "12-25 16:13",
+          "price": 1277
+        },
+        {
+          "ts": "12-25 16:25",
+          "price": 1277
+        },
+        {
+          "ts": "12-25 16:32",
+          "price": 1277
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 1283
+        }
+      ]
+    },
+    {
+      "id": "2027-02-05-business",
+      "date": "2027-02-05",
+      "cabin": "business",
+      "cabin_label": "商务舱",
+      "latest_price": 2000,
+      "min_info": "CA1807",
+      "history": [
+        {
+          "ts": "12-24 08:58",
+          "price": 2000
+        },
+        {
+          "ts": "12-25 16:13",
+          "price": 2000
+        },
+        {
+          "ts": "12-25 16:25",
+          "price": 2000
+        },
+        {
+          "ts": "12-25 16:32",
+          "price": 2000
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2000
+        }
+      ]
+    },
+    {
+      "id": "2027-02-12-economy",
+      "date": "2027-02-12",
+      "cabin": "economy",
+      "cabin_label": "经济舱",
+      "latest_price": 2240,
+      "min_info": "CA1822",
+      "history": [
+        {
+          "ts": "12-25 16:32",
+          "price": 2150
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2240
+        }
+      ]
+    },
+    {
+      "id": "2027-02-12-business",
+      "date": "2027-02-12",
+      "cabin": "business",
+      "cabin_label": "商务舱",
+      "latest_price": 2600,
+      "min_info": "CA1822",
+      "history": [
+        {
+          "ts": "12-25 16:32",
+          "price": 2600
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2600
+        }
+      ]
+    },
+    {
+      "id": "2027-02-13-economy",
+      "date": "2027-02-13",
+      "cabin": "economy",
+      "cabin_label": "经济舱",
+      "latest_price": 2150,
+      "min_info": "SC2204",
+      "history": [
+        {
+          "ts": "12-24 08:58",
+          "price": 1840
+        },
+        {
+          "ts": "12-25 16:13",
+          "price": 2129
+        },
+        {
+          "ts": "12-25 16:25",
+          "price": 2129
+        },
+        {
+          "ts": "12-25 16:32",
+          "price": 2129
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2150
+        }
+      ]
+    },
+    {
+      "id": "2027-02-13-business",
+      "date": "2027-02-13",
+      "cabin": "business",
+      "cabin_label": "商务舱",
+      "latest_price": 2700,
+      "min_info": "CA1822",
+      "history": [
+        {
+          "ts": "12-24 08:58",
+          "price": 2700
+        },
+        {
+          "ts": "12-25 16:13",
+          "price": 2700
+        },
+        {
+          "ts": "12-25 16:25",
+          "price": 2700
+        },
+        {
+          "ts": "12-25 16:32",
+          "price": 2700
+        },
+        {
+          "ts": "12-26 01:03",
+          "price": 2700
+        }
+      ]
+    }
+  ]
+}

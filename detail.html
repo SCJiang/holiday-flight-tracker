@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta content="width=device-width,initial-scale=1" name="viewport">
+<script>try{if(localStorage.getItem("hft_dark")==="1")document.documentElement.classList.add("dark");}catch(e){}</script>
+<title>单日航班明细与趋势 · 春节京福机票</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#111827;--sub:#6b7280;--line:#eceef2;--blue:#2563eb;--red:#dc2626;--green:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 18px 48px}
+.topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.back{display:inline-flex;align-items:center;gap:4px;font-size:13.5px;color:#374151;text-decoration:none;background:#fff;border:1px solid var(--line);padding:7px 13px;border-radius:10px}
+.back:hover{border-color:#c7d2fe;color:var(--blue)}
+.sub{font-size:12.5px;color:var(--sub);margin-top:3px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:16px}
+.lbl{font-size:12px;color:var(--sub);margin-bottom:9px;font-weight:500}
+.dates{display:flex;gap:10px;flex-wrap:wrap}
+.dbtn{border:1px solid var(--line);background:#fafbfc;border-radius:12px;padding:9px 14px;cursor:pointer;text-align:left;min-width:104px;max-width:100%;transition:all .12s}
+.dbtn .d1{font-size:16px;font-weight:650;color:var(--ink)}
+.dbtn .d2{font-size:11.5px;color:var(--sub);margin-top:2px;white-space:nowrap}
+.dbtn.active{background:#111827;border-color:#111827}
+.dbtn.active .d1,.dbtn.active .d2{color:#fff}
+.row2{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.seg{display:inline-flex;background:#f3f4f6;border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:8px;font-size:13px;color:#4b5563;cursor:pointer;font-weight:500}
+.seg button.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+select{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 11px;font-size:13px;color:var(--ink);outline:none;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+.kpi .k1{font-size:12px;color:var(--sub)}
+.kpi .k2{font-size:24px;font-weight:680;margin-top:4px;letter-spacing:-.4px;white-space:nowrap}
+.kpi .k3{font-size:12px;color:#4b5563;margin-top:4px;line-height:1.5;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-all}
+.up{color:var(--red)}.down{color:var(--green)}.flat{color:var(--sub)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;max-height:78px;overflow-y:auto;padding:2px 0}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:3px 9px;cursor:pointer;background:#fafbfc;color:#9ca3af;display:inline-flex;align-items:center;gap:5px;user-select:none;flex:none}
+.chip i{width:7px;height:7px;border-radius:50%;background:#d1d5db;display:inline-block}
+.chip.on{color:var(--ink);background:#fff;border-color:#d1d5db;font-weight:500}
+.mini-btn{border:1px solid var(--line);background:#fff;border-radius:8px;font-size:12px;color:#4b5563;padding:4px 9px;cursor:pointer}
+.mini-btn:hover{border-color:#93c5fd;color:var(--blue)}
+.tchart{width:100%;overflow-x:auto;position:relative}
+.legend-note{font-size:12px;color:#9ca3af;margin-top:8px}
+.tip{position:absolute;pointer-events:none;background:rgba(17,24,39,.92);color:#fff;font-size:11.5px;border-radius:8px;padding:8px 10px;line-height:1.6;display:none;z-index:5;min-width:170px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.tip b{font-weight:600}
+.tblwrap{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:right;font-size:12px;font-weight:500;color:var(--sub);padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th:first-child,.tbl th.l{text-align:left}
+.tbl td{padding:13px 10px;border-bottom:1px solid #f3f4f6;text-align:right;vertical-align:middle;white-space:nowrap}
+.tbl td:first-child,.tbl td.l{text-align:left}
+tr.ftr{cursor:pointer}
+tr.ftr:hover{background:#f8fafc}
+.fno{font-weight:650;font-size:14px}
+.air{font-size:11.5px;color:var(--sub);margin-top:2px}
+.tm{font-weight:550}
+.apt{font-size:11.5px;color:var(--sub);margin-top:2px}
+.pcell{font-size:17px;font-weight:680}
+.psub{font-size:11px;color:#9ca3af;font-weight:400}
+.badge{display:inline-block;font-size:12px;font-weight:550}
+.low-pill{display:inline-block;font-size:10.5px;color:#b91c1c;background:#fef2f2;border-radius:4px;padding:1px 5px;margin-left:5px;vertical-align:1px}
+tr.exp td{background:#fafbfc;padding:14px 16px;white-space:normal}
+.hgrid{display:grid;grid-template-columns:1fr 1.6fr;gap:18px;align-items:start}
+@media(max-width:760px){.hgrid{grid-template-columns:1fr}}
+.hbox{font-size:13px;color:#374151;line-height:1.9}
+.hbox b{font-size:15px;color:var(--ink)}
+.htblwrap{max-height:340px;overflow-y:auto}
+.htbl{width:100%;border-collapse:collapse;font-size:12px}
+.htbl th{position:sticky;top:0;background:#fafbfc;text-align:right;color:var(--sub);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.htbl td{text-align:right;padding:5px 8px;border-bottom:1px solid #f0f1f3;color:#374151;white-space:nowrap}
+.htbl th:first-child,.htbl td:first-child{text-align:left}
+.empty{padding:34px;text-align:center;color:#9ca3af;font-size:14px}
+.foot{font-size:12px;color:#9ca3af;line-height:1.7;margin-top:14px}
+
+/* === smooth transitions === */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes rowIn{from{opacity:0}to{opacity:1}}
+@keyframes drawLine{from{stroke-dashoffset:1800}to{stroke-dashoffset:0}}
+@keyframes tipIn{from{opacity:0}to{opacity:1}}
+
+html{scroll-behavior:smooth}
+.topbar{animation:fadeUp .35s ease backwards}
+.panel{animation:fadeUp .4s .05s cubic-bezier(.22,.8,.32,1) backwards;transition:box-shadow .25s ease,border-color .25s ease}
+.panel:nth-of-type(2){animation-delay:.1s}
+.panel:nth-of-type(3){animation-delay:.15s}
+
+.back{transition:border-color .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease}
+.back:hover{transform:translateX(-2px)}
+.dbtn{transition:background-color .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+.dbtn:hover{transform:translateY(-2px);border-color:#93c5fd;box-shadow:0 4px 12px rgba(37,99,235,.08)}
+.dbtn:active{transform:scale(.97)}
+.dbtn.active{box-shadow:0 4px 12px rgba(17,24,39,.18)}
+.seg button{transition:background-color .2s ease,color .2s ease,box-shadow .2s ease}
+.seg button:hover:not(.active){color:var(--ink)}
+
+.kpi{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;animation:fadeUp .35s ease backwards}
+.kpi:nth-child(2){animation-delay:.04s}
+.kpi:nth-child(3){animation-delay:.08s}
+.kpi:nth-child(4){animation-delay:.12s}
+.kpi:hover{transform:translateY(-2px);border-color:#dbe4f5;box-shadow:0 6px 16px rgba(15,23,42,.05)}
+
+.chip{transition:background-color .18s ease,color .18s ease,border-color .18s ease,transform .15s ease}
+.chip:hover{border-color:#93c5fd;transform:translateY(-1px)}
+.chip:active{transform:scale(.96)}
+.mini-btn{transition:border-color .18s ease,color .18s ease,background-color .18s ease}
+.mini-btn:hover{background:#f8fbff}
+select{transition:border-color .2s ease}
+select:hover{border-color:#93c5fd}
+
+.tchart svg{animation:fadeIn .35s ease}
+#tchart #mainSvg path.pline{stroke-dasharray:1800;stroke-dashoffset:1800;animation:drawLine .8s cubic-bezier(.22,.61,.36,1) forwards}
+.tip{animation:tipIn .15s ease}
+
+tr.ftr{transition:background-color .18s ease}
+#tblBox table.tbl tbody tr.ftr{animation:rowIn .3s ease backwards}
+tr.exp td{animation:rowIn .25s ease}
+tr.exp .hgrid{animation:fadeUp .26s ease backwards}
+.mini-row-spark path{stroke-dasharray:300;stroke-dashoffset:0}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}
+}
+
+
+/* === finance terminal & dark mode === */
+.theme-btn{border:1px solid var(--line);background:var(--card);color:var(--sub);font-size:12.5px;font-weight:500;padding:7px 12px;border-radius:10px;cursor:pointer;transition:all .2s ease}
+.theme-btn:hover{border-color:#93c5fd;color:var(--blue);transform:translateY(-1px)}
+.badge{font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:6px;white-space:nowrap;display:inline-block;font-variant-numeric:tabular-nums}
+.badge.up{background:rgba(220,38,38,.08);color:var(--red)}
+.badge.down{background:rgba(22,163,74,.09);color:var(--green)}
+.badge.flat{background:rgba(107,114,128,.08);color:var(--sub)}
+.pcell{font-variant-numeric:tabular-nums}
+.breadth{display:flex;height:5px;border-radius:99px;overflow:hidden;background:#e5e7eb;margin-top:8px}
+.breadth i{display:block;height:100%;transition:width .45s ease}
+.breadth .bu{background:#dc2626}
+.breadth .bf{background:#d1d5db}
+.breadth .bd{background:#16a34a}
+#tchart #mainSvg path.avgline{stroke-dashoffset:0;animation:fadeIn .8s ease}
+.hbox{font-variant-numeric:tabular-nums}
+
+html.dark{--bg:#0d1117;--card:#161b22;--ink:#e6edf3;--sub:#8b949e;--line:#2a313c;--blue:#58a6ff;--red:#ff6b63;--green:#3fb950}
+html.dark body{background:var(--bg);color:var(--ink)}
+html.dark .panel,html.dark .kpi,html.dark .back,html.dark .theme-btn{background:var(--card);border-color:var(--line);color:var(--ink)}
+html.dark .panel:hover,html.dark .kpi:hover{border-color:#3d4f68;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+html.dark .back{color:var(--sub)}
+html.dark .back:hover{color:var(--blue);border-color:#3d4f68}
+html.dark .dbtn{background:#1c232d;border-color:#2d333b}
+html.dark .dbtn .d1{color:var(--ink)}
+html.dark .dbtn .d2{color:var(--sub)}
+html.dark .dbtn:hover{border-color:#3d4f68}
+html.dark .dbtn.active{background:#2563eb;border-color:#2563eb}
+html.dark .dbtn.active .d1,html.dark .dbtn.active .d2{color:#fff}
+html.dark .seg{background:#1c232d}
+html.dark .seg button{color:#adbac7}
+html.dark .seg button.active{background:#2d333b;color:#fff}
+html.dark select,html.dark .mini-btn{background:#1c232d;color:var(--ink);border-color:#2d333b}
+html.dark .mini-btn:hover{background:rgba(56,139,253,.14);border-color:#3d4f68;color:var(--blue)}
+html.dark .chip{background:#1c232d;border-color:#2d333b}
+html.dark .chip.on{background:#262d38;color:var(--ink);border-color:#444c56}
+html.dark .row2,html.dark .tbl th,html.dark .tbl td,html.dark .htbl th,html.dark .htbl td{border-color:#262d38}
+html.dark .th,html.dark .tbl th{color:var(--sub)}
+html.dark tr.ftr:hover{background:#1c232d}
+html.dark tr.exp td{background:#1c232d}
+html.dark .htbl th{background:#1c232d}
+html.dark .htbl td{color:#c9d1d9}
+html.dark .hbox{color:#adbac7}
+html.dark .hbox b{color:var(--ink)}
+html.dark .air,html.dark .apt,html.dark .psub{color:#8b949e}
+html.dark .badge.up{background:rgba(248,81,73,.16);color:#ff7b72}
+html.dark .badge.down{background:rgba(63,185,80,.16);color:#56d364}
+html.dark .badge.flat{background:rgba(139,148,158,.14);color:#adbac7}
+html.dark .up{color:#ff7b72}
+html.dark .down{color:#56d364}
+html.dark .flat{color:#8b949e}
+html.dark .low-pill{background:rgba(248,81,73,.18);color:#ff7b72}
+html.dark .breadth{background:#262d38}
+html.dark .breadth .bu{background:#f85149}
+html.dark .breadth .bf{background:#484f58}
+html.dark .breadth .bd{background:#3fb950}
+html.dark #mainSvg line[stroke="#eef0f3"]{stroke:#262d38}
+html.dark #mainSvg text{fill:#8b949e}
+html.dark .tbl td svg path{stroke:#58a6ff}
+html.dark .tbl td svg circle{fill:#58a6ff}
+
+</style></head><body><div class="wrap">
+<div class="topbar">
+  <a class="back" href="index.html">← 返回价格总览</a>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div class="sub" id="upd">加载中…</div><button class="theme-btn" id="themeBtn" type="button">深色行情</button></div>
+</div>
+<div class="panel">
+  <div class="lbl">选择航班日期</div>
+  <div class="dates" id="dateBtns"></div>
+  <div class="row2">
+    <div class="seg" id="cabSeg">
+      <button class="active" data-cab="economy">经济舱</button>
+      <button data-cab="business">商务舱</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--sub); flex-wrap:wrap">
+      <span>图表范围</span>
+      <select id="rangeSel">
+        <option value="30">近 30 次</option>
+        <option selected value="60">近 60 次</option>
+        <option value="150">近 150 次</option>
+        <option value="0">全部</option>
+      </select>
+      <span>排序</span>
+      <select id="sortSel">
+        <option value="dep">按起飞时间</option>
+        <option value="price">按含税总价从低到高</option>
+        <option value="drop">较上次降幅最大优先</option>
+      </select>
+    </div>
+  </div>
+</div>
+<div class="kpis" id="kpis"></div>
+<div class="panel">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px">
+    <b style="font-size:15px">各航班含税价历史趋势</b>
+    <span class="sub" id="chartSub"></span>
+  </div>
+  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px">
+    <button class="mini-btn" id="btnTop6">只看最低 6 班</button>
+    <button class="mini-btn" id="btnAll">全部显示</button>
+    <button class="mini-btn" id="btnNone">全部隐藏</button>
+    <span class="sub" style="align-self:center; margin-left:4px">标签过多时可在此区域上下滑动</span>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="tchart" id="tchart"></div>
+  <div class="legend-note"><span style="color:#64748b;font-weight:700">- -</span> 灰色虚线为勾选航班均价线 · 点击航班号标签可显示/隐藏对应折线（默认勾选最低 6 班，避免线条过多重叠）；鼠标移到图上可查看该批次各班价格。点击表中航班行查看完整历次报价。</div>
+</div>
+<div class="panel" style="padding:8px 20px 12px">
+  <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; flex-wrap:wrap; gap:4px">
+    <b id="tblTitle" style="font-size:15px"></b>
+    <span class="sub">点击航班行展开票面/税费明细与历次报价</span>
+  </div>
+  <div class="tblwrap" id="tblBox"><div class="empty">正在加载数据…</div></div>
+</div>
+<div class="foot">口径：2/2–2/5 北京→福州，2/12–2/13 福州→北京；仅直飞、非共享航班；含税总价 = 票面价（不含税）+ 机场建设费 + 燃油附加费。<br>「较上次」= 与该航班上一次有报价的批次相比；「较首日」= 与该航班首次入库的价格相比。红色=上涨，绿色=下降。</div>
+</div>
+<script src="data/manifest.js"></script>
+<script>
+(function(){
+const SNAPSHOT = {"__now": "12月26日 01:03", "__batch": 5, "__bno": 5, "2027-02-02": [{"fno": "CA1821", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "21:05", "arr": "23:50", "dur": "165", "tot": 1340, "fare": 1140, "tax": 200, "seats": 4}, {"fno": "SC2205", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "07:30", "arr": "10:20", "dur": "170", "tot": 1450, "fare": 1250, "tax": 200, "seats": 5}, {"fno": "CA1807", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:15", "arr": "21:10", "dur": "175", "tot": 1580, "fare": 1380, "tax": 200, "seats": 3}, {"fno": "KN5937", "cab": "economy", "air": "中联航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:00", "arr": "11:55", "dur": "175", "tot": 1599, "fare": 1399, "tax": 200, "seats": 9}, {"fno": "MF8120", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "21:00", "arr": "23:55", "dur": "175", "tot": 1631, "fare": 1431, "tax": 200, "seats": 9}, {"fno": "SC2203", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "13:35", "arr": "16:25", "dur": "170", "tot": 1658, "fare": 1458, "tax": 200, "seats": 9}, {"fno": "SC2201", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:05", "arr": "19:10", "dur": "185", "tot": 1658, "fare": 1458, "tax": 200, "seats": 9}, {"fno": "SC2207", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:55", "arr": "13:45", "dur": "170", "tot": 1661, "fare": 1461, "tax": 200, "seats": 7}, {"fno": "HU7295", "cab": "economy", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:00", "arr": "18:55", "dur": "175", "tot": 1710, "fare": 1510, "tax": 200, "seats": 9}, {"fno": "CZ8953", "cab": "economy", "air": "南航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "20:25", "arr": "23:15", "dur": "170", "tot": 1763, "fare": 1563, "tax": 200, "seats": 9}, {"fno": "MF8172", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:50", "arr": "21:40", "dur": "170", "tot": 1780, "fare": 1580, "tax": 200, "seats": 9}, {"fno": "HU7195", "cab": "economy", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:00", "arr": "12:55", "dur": "175", "tot": 1910, "fare": 1710, "tax": 200, "seats": 10}, {"fno": "MF8110", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:30", "arr": "12:10", "dur": "160", "tot": 2218, "fare": 2018, "tax": 200, "seats": 9}, {"fno": "MF8116", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "12:00", "arr": "14:50", "dur": "170", "tot": 2397, "fare": 2197, "tax": 200, "seats": 9}, {"fno": "MF8166", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:05", "arr": "16:45", "dur": "160", "tot": 2397, "fare": 2197, "tax": 200, "seats": 9}, {"fno": "MF8108", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:45", "arr": "19:40", "dur": "175", "tot": 2397, "fare": 2197, "tax": 200, "seats": 9}, {"fno": "CA1859", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:55", "arr": "17:45", "dur": "170", "tot": 2880, "fare": 2680, "tax": 200, "seats": 9}, {"fno": "CA1821", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "21:05", "arr": "23:50", "dur": "165", "tot": 2000, "fare": 1800, "tax": 200, "seats": 2}, {"fno": "CZ8953", "cab": "business", "air": "南航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "20:25", "arr": "23:15", "dur": "170", "tot": 2960, "fare": 2760, "tax": 200, "seats": 4}, {"fno": "MF8120", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "21:00", "arr": "23:55", "dur": "175", "tot": 3140, "fare": 2940, "tax": 200, "seats": 2}, {"fno": "MF8110", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:30", "arr": "12:10", "dur": "160", "tot": 3430, "fare": 3230, "tax": 200, "seats": 2}, {"fno": "MF8172", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:50", "arr": "21:40", "dur": "170", "tot": 3430, "fare": 3230, "tax": 200, "seats": 2}, {"fno": "MF8166", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:05", "arr": "16:45", "dur": "160", "tot": 3730, "fare": 3530, "tax": 200, "seats": 2}, {"fno": "MF8108", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:45", "arr": "19:40", "dur": "175", "tot": 3730, "fare": 3530, "tax": 200, "seats": 2}, {"fno": "CA1505", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:00", "arr": "11:45", "dur": "165", "tot": 3750, "fare": 3550, "tax": 200, "seats": 3}, {"fno": "CA1859", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:55", "arr": "17:45", "dur": "170", "tot": 3750, "fare": 3550, "tax": 200, "seats": 3}, {"fno": "HU7195", "cab": "business", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:00", "arr": "12:55", "dur": "175", "tot": 3860, "fare": 3660, "tax": 200, "seats": 2}, {"fno": "HU7295", "cab": "business", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:00", "arr": "18:55", "dur": "175", "tot": 3860, "fare": 3660, "tax": 200, "seats": 2}, {"fno": "MF8116", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "12:00", "arr": "14:50", "dur": "170", "tot": 4020, "fare": 3820, "tax": 200, "seats": 2}, {"fno": "CA1807", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:15", "arr": "21:10", "dur": "175", "tot": 4580, "fare": 4380, "tax": 200, "seats": 1}, {"fno": "SC2205", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "07:30", "arr": "10:20", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2207", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:55", "arr": "13:45", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2203", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "13:35", "arr": "16:25", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2201", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:05", "arr": "19:10", "dur": "185", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}], "2027-02-03": [{"fno": "MF8120", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "21:00", "arr": "23:55", "dur": "175", "tot": 1500, "fare": 1300, "tax": 200, "seats": 9}, {"fno": "CA1807", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:15", "arr": "21:10", "dur": "175", "tot": 1547, "fare": 1347, "tax": 200, "seats": 9}, {"fno": "SC2203", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "13:35", "arr": "16:25", "dur": "170", "tot": 1550, "fare": 1350, "tax": 200, "seats": 2}, {"fno": "SC2205", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "07:30", "arr": "10:20", "dur": "170", "tot": 1560, "fare": 1360, "tax": 200, "seats": 1}, {"fno": "CZ8953", "cab": "economy", "air": "南航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "20:25", "arr": "23:15", "dur": "170", "tot": 1580, "fare": 1380, "tax": 200, "seats": 5}, {"fno": "CA1859", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:55", "arr": "17:45", "dur": "170", "tot": 1636, "fare": 1436, "tax": 200, "seats": 9}, {"fno": "SC2207", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:55", "arr": "13:45", "dur": "170", "tot": 1658, "fare": 1458, "tax": 200, "seats": 9}, {"fno": "SC2201", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:05", "arr": "19:10", "dur": "185", "tot": 1658, "fare": 1458, "tax": 200, "seats": 9}, {"fno": "KN5937", "cab": "economy", "air": "中联航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:00", "arr": "11:55", "dur": "175", "tot": 1708, "fare": 1508, "tax": 200, "seats": 9}, {"fno": "CA1821", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "21:05", "arr": "23:50", "dur": "165", "tot": 1743, "fare": 1543, "tax": 200, "seats": 9}, {"fno": "MF8172", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:50", "arr": "21:40", "dur": "170", "tot": 1780, "fare": 1580, "tax": 200, "seats": 9}, {"fno": "HU7295", "cab": "economy", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "15:55", "arr": "18:55", "dur": "180", "tot": 1840, "fare": 1640, "tax": 200, "seats": 9}, {"fno": "HU7195", "cab": "economy", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:00", "arr": "12:55", "dur": "175", "tot": 1910, "fare": 1710, "tax": 200, "seats": 10}, {"fno": "MF8110", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:30", "arr": "12:10", "dur": "160", "tot": 2218, "fare": 2018, "tax": 200, "seats": 9}, {"fno": "MF8116", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "12:00", "arr": "14:50", "dur": "170", "tot": 2397, "fare": 2197, "tax": 200, "seats": 9}, {"fno": "MF8166", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:05", "arr": "16:45", "dur": "160", "tot": 2397, "fare": 2197, "tax": 200, "seats": 9}, {"fno": "MF8108", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:45", "arr": "19:40", "dur": "175", "tot": 2397, "fare": 2197, "tax": 200, "seats": 9}, {"fno": "CA1505", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:00", "arr": "11:45", "dur": "165", "tot": 2880, "fare": 2680, "tax": 200, "seats": 9}, {"fno": "CA1807", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:15", "arr": "21:10", "dur": "175", "tot": 2000, "fare": 1800, "tax": 200, "seats": 1}, {"fno": "CZ8953", "cab": "business", "air": "南航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "20:25", "arr": "23:15", "dur": "170", "tot": 2960, "fare": 2760, "tax": 200, "seats": 4}, {"fno": "MF8120", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "21:00", "arr": "23:55", "dur": "175", "tot": 3140, "fare": 2940, "tax": 200, "seats": 2}, {"fno": "MF8110", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:30", "arr": "12:10", "dur": "160", "tot": 3430, "fare": 3230, "tax": 200, "seats": 2}, {"fno": "MF8172", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:50", "arr": "21:40", "dur": "170", "tot": 3430, "fare": 3230, "tax": 200, "seats": 2}, {"fno": "MF8166", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:05", "arr": "16:45", "dur": "160", "tot": 3730, "fare": 3530, "tax": 200, "seats": 1}, {"fno": "CA1505", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:00", "arr": "11:45", "dur": "165", "tot": 3750, "fare": 3550, "tax": 200, "seats": 3}, {"fno": "MF8116", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "12:00", "arr": "14:50", "dur": "170", "tot": 4020, "fare": 3820, "tax": 200, "seats": 2}, {"fno": "CA1859", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:55", "arr": "17:45", "dur": "170", "tot": 4580, "fare": 4380, "tax": 200, "seats": 1}, {"fno": "CA1821", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "21:05", "arr": "23:50", "dur": "165", "tot": 4580, "fare": 4380, "tax": 200, "seats": 1}, {"fno": "HU7195", "cab": "business", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:00", "arr": "12:55", "dur": "175", "tot": 5080, "fare": 4880, "tax": 200, "seats": 3}, {"fno": "SC2205", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "07:30", "arr": "10:20", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2207", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:55", "arr": "13:45", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2203", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "13:35", "arr": "16:25", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2201", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:05", "arr": "19:10", "dur": "185", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "MF8108", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:45", "arr": "19:40", "dur": "175", "tot": 9700, "fare": 9500, "tax": 200, "seats": 9}, {"fno": "HU7295", "cab": "business", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "15:55", "arr": "18:55", "dur": "180", "tot": 10190, "fare": 9990, "tax": 200, "seats": 1}], "2027-02-04": [{"fno": "MF8120", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "21:00", "arr": "23:55", "dur": "175", "tot": 1500, "fare": 1300, "tax": 200, "seats": 9}, {"fno": "CA1821", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "21:05", "arr": "23:50", "dur": "165", "tot": 1527, "fare": 1327, "tax": 200, "seats": 9}, {"fno": "CA1505", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:00", "arr": "11:45", "dur": "165", "tot": 1547, "fare": 1347, "tax": 200, "seats": 9}, {"fno": "SC2205", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "07:30", "arr": "10:20", "dur": "170", "tot": 1552, "fare": 1352, "tax": 200, "seats": 7}, {"fno": "MF8172", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:50", "arr": "21:40", "dur": "170", "tot": 1631, "fare": 1431, "tax": 200, "seats": 9}, {"fno": "CA1859", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "15:00", "arr": "17:45", "dur": "165", "tot": 1636, "fare": 1436, "tax": 200, "seats": 9}, {"fno": "SC2203", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "13:35", "arr": "16:25", "dur": "170", "tot": 1652, "fare": 1452, "tax": 200, "seats": 9}, {"fno": "CZ8953", "cab": "economy", "air": "南航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "20:25", "arr": "23:15", "dur": "170", "tot": 1655, "fare": 1455, "tax": 200, "seats": 9}, {"fno": "SC2207", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:55", "arr": "13:45", "dur": "170", "tot": 1658, "fare": 1458, "tax": 200, "seats": 9}, {"fno": "SC2201", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:05", "arr": "19:10", "dur": "185", "tot": 1658, "fare": 1458, "tax": 200, "seats": 9}, {"fno": "HU7295", "cab": "economy", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:00", "arr": "18:55", "dur": "175", "tot": 1800, "fare": 1600, "tax": 200, "seats": 10}, {"fno": "KN5937", "cab": "economy", "air": "中联航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:00", "arr": "11:55", "dur": "175", "tot": 1808, "fare": 1608, "tax": 200, "seats": 9}, {"fno": "HU7195", "cab": "economy", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:55", "arr": "12:55", "dur": "180", "tot": 1910, "fare": 1710, "tax": 200, "seats": 10}, {"fno": "CA1807", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:30", "arr": "21:10", "dur": "160", "tot": 2150, "fare": 1950, "tax": 200, "seats": 5}, {"fno": "MF8110", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:30", "arr": "12:10", "dur": "160", "tot": 2218, "fare": 2018, "tax": 200, "seats": 9}, {"fno": "MF8116", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "12:00", "arr": "14:50", "dur": "170", "tot": 2397, "fare": 2197, "tax": 200, "seats": 9}, {"fno": "MF8166", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:05", "arr": "16:45", "dur": "160", "tot": 2397, "fare": 2197, "tax": 200, "seats": 9}, {"fno": "MF8108", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:45", "arr": "19:40", "dur": "175", "tot": 2397, "fare": 2197, "tax": 200, "seats": 9}, {"fno": "CA1821", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "21:05", "arr": "23:50", "dur": "165", "tot": 2000, "fare": 1800, "tax": 200, "seats": 2}, {"fno": "CA1807", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:30", "arr": "21:10", "dur": "160", "tot": 2700, "fare": 2500, "tax": 200, "seats": 3}, {"fno": "CA1859", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "15:00", "arr": "17:45", "dur": "165", "tot": 2880, "fare": 2680, "tax": 200, "seats": 3}, {"fno": "CZ8953", "cab": "business", "air": "南航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "20:25", "arr": "23:15", "dur": "170", "tot": 2960, "fare": 2760, "tax": 200, "seats": 4}, {"fno": "CA1505", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:00", "arr": "11:45", "dur": "165", "tot": 3010, "fare": 2810, "tax": 200, "seats": 2}, {"fno": "MF8120", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "21:00", "arr": "23:55", "dur": "175", "tot": 3140, "fare": 2940, "tax": 200, "seats": 2}, {"fno": "MF8110", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:30", "arr": "12:10", "dur": "160", "tot": 3430, "fare": 3230, "tax": 200, "seats": 2}, {"fno": "MF8172", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:50", "arr": "21:40", "dur": "170", "tot": 3430, "fare": 3230, "tax": 200, "seats": 2}, {"fno": "MF8166", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:05", "arr": "16:45", "dur": "160", "tot": 3730, "fare": 3530, "tax": 200, "seats": 2}, {"fno": "MF8108", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:45", "arr": "19:40", "dur": "175", "tot": 3730, "fare": 3530, "tax": 200, "seats": 2}, {"fno": "HU7195", "cab": "business", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:55", "arr": "12:55", "dur": "180", "tot": 3860, "fare": 3660, "tax": 200, "seats": 2}, {"fno": "HU7295", "cab": "business", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:00", "arr": "18:55", "dur": "175", "tot": 3860, "fare": 3660, "tax": 200, "seats": 2}, {"fno": "MF8116", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "12:00", "arr": "14:50", "dur": "170", "tot": 4020, "fare": 3820, "tax": 200, "seats": 2}, {"fno": "SC2205", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "07:30", "arr": "10:20", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2207", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:55", "arr": "13:45", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2203", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "13:35", "arr": "16:25", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2201", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:05", "arr": "19:10", "dur": "185", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}], "2027-02-05": [{"fno": "CA1807", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:30", "arr": "21:10", "dur": "160", "tot": 1283, "fare": 1083, "tax": 200, "seats": 8}, {"fno": "MF8108", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:45", "arr": "19:40", "dur": "175", "tot": 1374, "fare": 1174, "tax": 200, "seats": 9}, {"fno": "SC2205", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "07:30", "arr": "10:20", "dur": "170", "tot": 1440, "fare": 1240, "tax": 200, "seats": 9}, {"fno": "CA1505", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:00", "arr": "11:45", "dur": "165", "tot": 1547, "fare": 1347, "tax": 200, "seats": 9}, {"fno": "HU7295", "cab": "economy", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "15:55", "arr": "18:55", "dur": "180", "tot": 1580, "fare": 1380, "tax": 200, "seats": 9}, {"fno": "MF8166", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:05", "arr": "16:45", "dur": "160", "tot": 1631, "fare": 1431, "tax": 200, "seats": 9}, {"fno": "SC2207", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:55", "arr": "13:45", "dur": "170", "tot": 1658, "fare": 1458, "tax": 200, "seats": 9}, {"fno": "SC2203", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "13:35", "arr": "16:25", "dur": "170", "tot": 1658, "fare": 1458, "tax": 200, "seats": 9}, {"fno": "SC2201", "cab": "economy", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:05", "arr": "19:10", "dur": "185", "tot": 1658, "fare": 1458, "tax": 200, "seats": 9}, {"fno": "CA1859", "cab": "economy", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:55", "arr": "17:45", "dur": "170", "tot": 1670, "fare": 1470, "tax": 200, "seats": 3}, {"fno": "KN5937", "cab": "economy", "air": "中联航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:00", "arr": "11:55", "dur": "175", "tot": 1708, "fare": 1508, "tax": 200, "seats": 9}, {"fno": "MF8110", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:30", "arr": "12:10", "dur": "160", "tot": 1780, "fare": 1580, "tax": 200, "seats": 9}, {"fno": "MF8116", "cab": "economy", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "12:00", "arr": "14:50", "dur": "170", "tot": 1780, "fare": 1580, "tax": 200, "seats": 9}, {"fno": "HU7195", "cab": "economy", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:00", "arr": "13:00", "dur": "180", "tot": 2260, "fare": 2060, "tax": 200, "seats": 10}, {"fno": "CA1807", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "18:30", "arr": "21:10", "dur": "160", "tot": 2000, "fare": 1800, "tax": 200, "seats": 5}, {"fno": "CA1859", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:55", "arr": "17:45", "dur": "170", "tot": 2880, "fare": 2680, "tax": 200, "seats": 1}, {"fno": "CA1505", "cab": "business", "air": "国航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:00", "arr": "11:45", "dur": "165", "tot": 3010, "fare": 2810, "tax": 200, "seats": 3}, {"fno": "HU7295", "cab": "business", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "15:55", "arr": "18:55", "dur": "180", "tot": 3130, "fare": 2930, "tax": 200, "seats": 1}, {"fno": "MF8110", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "09:30", "arr": "12:10", "dur": "160", "tot": 3140, "fare": 2940, "tax": 200, "seats": 2}, {"fno": "MF8166", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "14:05", "arr": "16:45", "dur": "160", "tot": 3430, "fare": 3230, "tax": 200, "seats": 2}, {"fno": "MF8108", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:45", "arr": "19:40", "dur": "175", "tot": 3730, "fare": 3530, "tax": 200, "seats": 2}, {"fno": "MF8116", "cab": "business", "air": "厦航", "depA": "PKX", "depT": "", "arrA": "FOC", "arrT": "", "dep": "12:00", "arr": "14:50", "dur": "170", "tot": 4020, "fare": 3820, "tax": 200, "seats": 2}, {"fno": "HU7195", "cab": "business", "air": "海航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:00", "arr": "13:00", "dur": "180", "tot": 5080, "fare": 4880, "tax": 200, "seats": 1}, {"fno": "SC2205", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "07:30", "arr": "10:20", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2207", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "10:55", "arr": "13:45", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2203", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "13:35", "arr": "16:25", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2201", "cab": "business", "air": "山航", "depA": "PEK", "depT": "", "arrA": "FOC", "arrT": "", "dep": "16:05", "arr": "19:10", "dur": "185", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}], "2027-02-12": [{"fno": "CA1822", "cab": "economy", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "07:00", "arr": "09:50", "dur": "170", "tot": 2240, "fare": 2040, "tax": 200, "seats": 5}, {"fno": "CA1860", "cab": "economy", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "19:05", "arr": "21:55", "dur": "170", "tot": 2341, "fare": 2141, "tax": 200, "seats": 9}, {"fno": "CA1808", "cab": "economy", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "08:35", "arr": "11:25", "dur": "170", "tot": 2537, "fare": 2337, "tax": 200, "seats": 7}, {"fno": "SC2206", "cab": "economy", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "11:15", "arr": "14:05", "dur": "170", "tot": 2580, "fare": 2380, "tax": 200, "seats": 10}, {"fno": "SC2208", "cab": "economy", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "14:35", "arr": "17:30", "dur": "175", "tot": 2580, "fare": 2380, "tax": 200, "seats": 10}, {"fno": "HU7196", "cab": "economy", "air": "海航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "14:05", "arr": "16:55", "dur": "170", "tot": 2640, "fare": 2440, "tax": 200, "seats": 9}, {"fno": "HU7296", "cab": "economy", "air": "海航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "19:55", "arr": "22:55", "dur": "180", "tot": 2640, "fare": 2440, "tax": 200, "seats": 9}, {"fno": "CA1506", "cab": "economy", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "13:05", "arr": "16:00", "dur": "175", "tot": 2720, "fare": 2520, "tax": 200, "seats": 3}, {"fno": "SC2204", "cab": "economy", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "17:15", "arr": "20:10", "dur": "175", "tot": 3020, "fare": 2820, "tax": 200, "seats": 10}, {"fno": "SC2202", "cab": "economy", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "20:00", "arr": "22:40", "dur": "160", "tot": 3020, "fare": 2820, "tax": 200, "seats": 10}, {"fno": "MF8115", "cab": "economy", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "08:00", "arr": "10:45", "dur": "165", "tot": 3140, "fare": 2940, "tax": 200, "seats": 9}, {"fno": "MF8165", "cab": "economy", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "10:00", "arr": "13:00", "dur": "180", "tot": 3140, "fare": 2940, "tax": 200, "seats": 9}, {"fno": "MF8107", "cab": "economy", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "12:00", "arr": "14:40", "dur": "160", "tot": 3140, "fare": 2940, "tax": 200, "seats": 9}, {"fno": "MF8171", "cab": "economy", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "14:00", "arr": "17:00", "dur": "180", "tot": 3140, "fare": 2940, "tax": 200, "seats": 9}, {"fno": "MF8119", "cab": "economy", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "16:00", "arr": "18:55", "dur": "175", "tot": 3140, "fare": 2940, "tax": 200, "seats": 9}, {"fno": "MF8109", "cab": "economy", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "20:00", "arr": "22:55", "dur": "175", "tot": 3140, "fare": 2940, "tax": 200, "seats": 9}, {"fno": "CA1822", "cab": "business", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "07:00", "arr": "09:50", "dur": "170", "tot": 2600, "fare": 2400, "tax": 200, "seats": 3}, {"fno": "CA1808", "cab": "business", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "08:35", "arr": "11:25", "dur": "170", "tot": 3000, "fare": 2800, "tax": 200, "seats": 3}, {"fno": "MF8109", "cab": "business", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "20:00", "arr": "22:55", "dur": "175", "tot": 4020, "fare": 3820, "tax": 200, "seats": 2}, {"fno": "MF8115", "cab": "business", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "08:00", "arr": "10:45", "dur": "165", "tot": 4320, "fare": 4120, "tax": 200, "seats": 2}, {"fno": "CA1860", "cab": "business", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "19:05", "arr": "21:55", "dur": "170", "tot": 4580, "fare": 4380, "tax": 200, "seats": 1}, {"fno": "MF8165", "cab": "business", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "10:00", "arr": "13:00", "dur": "180", "tot": 4610, "fare": 4410, "tax": 200, "seats": 2}, {"fno": "MF8171", "cab": "business", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "14:00", "arr": "17:00", "dur": "180", "tot": 4610, "fare": 4410, "tax": 200, "seats": 2}, {"fno": "MF8119", "cab": "business", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "16:00", "arr": "18:55", "dur": "175", "tot": 4610, "fare": 4410, "tax": 200, "seats": 2}, {"fno": "MF8107", "cab": "business", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "12:00", "arr": "14:40", "dur": "160", "tot": 4900, "fare": 4700, "tax": 200, "seats": 2}, {"fno": "CZ8954", "cab": "business", "air": "南航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "09:00", "arr": "11:55", "dur": "175", "tot": 6860, "fare": 6660, "tax": 200, "seats": 9}, {"fno": "SC2206", "cab": "business", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "11:15", "arr": "14:05", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2208", "cab": "business", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "14:35", "arr": "17:30", "dur": "175", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2204", "cab": "business", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "17:15", "arr": "20:10", "dur": "175", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2202", "cab": "business", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "20:00", "arr": "22:40", "dur": "160", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "CA1506", "cab": "business", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "13:05", "arr": "16:00", "dur": "175", "tot": 8240, "fare": 8040, "tax": 200, "seats": 7}, {"fno": "HU7196", "cab": "business", "air": "海航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "14:05", "arr": "16:55", "dur": "170", "tot": 10190, "fare": 9990, "tax": 200, "seats": 8}, {"fno": "HU7296", "cab": "business", "air": "海航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "19:55", "arr": "22:55", "dur": "180", "tot": 10190, "fare": 9990, "tax": 200, "seats": 8}], "2027-02-13": [{"fno": "SC2204", "cab": "economy", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "17:15", "arr": "20:10", "dur": "175", "tot": 2150, "fare": 1950, "tax": 200, "seats": 1}, {"fno": "CA1822", "cab": "economy", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "07:00", "arr": "09:50", "dur": "170", "tot": 2240, "fare": 2040, "tax": 200, "seats": 5}, {"fno": "SC2202", "cab": "economy", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "20:00", "arr": "22:40", "dur": "160", "tot": 2240, "fare": 2040, "tax": 200, "seats": 10}, {"fno": "CA1808", "cab": "economy", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "08:35", "arr": "11:25", "dur": "170", "tot": 2390, "fare": 2190, "tax": 200, "seats": 5}, {"fno": "SC2206", "cab": "economy", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "11:15", "arr": "14:05", "dur": "170", "tot": 2390, "fare": 2190, "tax": 200, "seats": 10}, {"fno": "SC2208", "cab": "economy", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "14:35", "arr": "17:30", "dur": "175", "tot": 2390, "fare": 2190, "tax": 200, "seats": 10}, {"fno": "CA1860", "cab": "economy", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "19:05", "arr": "21:55", "dur": "170", "tot": 2590, "fare": 2390, "tax": 200, "seats": 5}, {"fno": "HU7196", "cab": "economy", "air": "海航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "14:05", "arr": "16:55", "dur": "170", "tot": 2640, "fare": 2440, "tax": 200, "seats": 9}, {"fno": "HU7296", "cab": "economy", "air": "海航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "19:50", "arr": "22:40", "dur": "170", "tot": 2640, "fare": 2440, "tax": 200, "seats": 9}, {"fno": "CA1506", "cab": "economy", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "13:05", "arr": "16:00", "dur": "175", "tot": 2880, "fare": 2680, "tax": 200, "seats": 9}, {"fno": "MF8115", "cab": "economy", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "08:00", "arr": "10:45", "dur": "165", "tot": 3140, "fare": 2940, "tax": 200, "seats": 9}, {"fno": "MF8165", "cab": "economy", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "10:00", "arr": "13:00", "dur": "180", "tot": 3140, "fare": 2940, "tax": 200, "seats": 9}, {"fno": "MF8107", "cab": "economy", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "12:00", "arr": "14:40", "dur": "160", "tot": 3140, "fare": 2940, "tax": 200, "seats": 9}, {"fno": "MF8171", "cab": "economy", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "14:00", "arr": "17:00", "dur": "180", "tot": 3140, "fare": 2940, "tax": 200, "seats": 9}, {"fno": "MF8119", "cab": "economy", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "16:00", "arr": "18:55", "dur": "175", "tot": 3140, "fare": 2940, "tax": 200, "seats": 9}, {"fno": "MF8109", "cab": "economy", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "20:00", "arr": "22:55", "dur": "175", "tot": 3140, "fare": 2940, "tax": 200, "seats": 9}, {"fno": "CA1822", "cab": "business", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "07:00", "arr": "09:50", "dur": "170", "tot": 2700, "fare": 2500, "tax": 200, "seats": 1}, {"fno": "MF8109", "cab": "business", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "20:00", "arr": "22:55", "dur": "175", "tot": 4020, "fare": 3820, "tax": 200, "seats": 2}, {"fno": "MF8115", "cab": "business", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "08:00", "arr": "10:45", "dur": "165", "tot": 4320, "fare": 4120, "tax": 200, "seats": 2}, {"fno": "CA1808", "cab": "business", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "08:35", "arr": "11:25", "dur": "170", "tot": 4580, "fare": 4380, "tax": 200, "seats": 1}, {"fno": "CA1506", "cab": "business", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "13:05", "arr": "16:00", "dur": "175", "tot": 4580, "fare": 4380, "tax": 200, "seats": 1}, {"fno": "CA1860", "cab": "business", "air": "国航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "19:05", "arr": "21:55", "dur": "170", "tot": 4580, "fare": 4380, "tax": 200, "seats": 1}, {"fno": "MF8165", "cab": "business", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "10:00", "arr": "13:00", "dur": "180", "tot": 4610, "fare": 4410, "tax": 200, "seats": 2}, {"fno": "MF8171", "cab": "business", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "14:00", "arr": "17:00", "dur": "180", "tot": 4610, "fare": 4410, "tax": 200, "seats": 2}, {"fno": "MF8119", "cab": "business", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "16:00", "arr": "18:55", "dur": "175", "tot": 4610, "fare": 4410, "tax": 200, "seats": 2}, {"fno": "MF8107", "cab": "business", "air": "厦航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "12:00", "arr": "14:40", "dur": "160", "tot": 4900, "fare": 4700, "tax": 200, "seats": 2}, {"fno": "CZ8954", "cab": "business", "air": "南航", "depA": "FOC", "depT": "", "arrA": "PKX", "arrT": "", "dep": "09:00", "arr": "11:55", "dur": "175", "tot": 6860, "fare": 6660, "tax": 200, "seats": 9}, {"fno": "SC2206", "cab": "business", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "11:15", "arr": "14:05", "dur": "170", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2208", "cab": "business", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "14:35", "arr": "17:30", "dur": "175", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2204", "cab": "business", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "17:15", "arr": "20:10", "dur": "175", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "SC2202", "cab": "business", "air": "山航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "20:00", "arr": "22:40", "dur": "160", "tot": 8200, "fare": 8000, "tax": 200, "seats": 8}, {"fno": "HU7196", "cab": "business", "air": "海航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "14:05", "arr": "16:55", "dur": "170", "tot": 10190, "fare": 9990, "tax": 200, "seats": 8}, {"fno": "HU7296", "cab": "business", "air": "海航", "depA": "FOC", "depT": "", "arrA": "PEK", "arrT": "", "dep": "19:50", "arr": "22:40", "dur": "170", "tot": 10190, "fare": 9990, "tax": 200, "seats": 8}]};
+const MAN = window.MANIFEST || {now:SNAPSHOT.__now||'',batch:SNAPSHOT.__batch||'',targets:[{"d": "2027-02-02", "label": "2月2日", "short": "2/2", "dc": "北京", "ac": "福州", "sub": "节前出发", "tag": "京→福"}, {"d": "2027-02-03", "label": "2月3日", "short": "2/3", "dc": "北京", "ac": "福州", "sub": "节前出发", "tag": "京→福"}, {"d": "2027-02-04", "label": "2月4日", "short": "2/4", "dc": "北京", "ac": "福州", "sub": "假期前一天", "tag": "京→福"}, {"d": "2027-02-05", "label": "2月5日", "short": "2/5", "dc": "北京", "ac": "福州", "sub": "假期第一天 · 除夕", "tag": "京→福"}, {"d": "2027-02-12", "label": "2月12日", "short": "2/12", "dc": "福州", "ac": "北京", "sub": "假期倒数第二天", "tag": "福→京"}, {"d": "2027-02-13", "label": "2月13日", "short": "2/13", "dc": "福州", "ac": "北京", "sub": "假期最后一天", "tag": "福→京"}],bs:[SNAPSHOT.__bno||1],labs:['最新批次']};
+const NB = MAN.bs.length;
+const COLORS = ["#2563eb","#dc2626","#16a34a","#d97706","#7c3aed","#0891b2","#db2777","#4f46e5","#65a30d","#ea580c","#0d9488","#9333ea","#475569","#b91c1c","#15803d","#a16207","#0e7490","#be185d"];
+const params = new URLSearchParams(location.search);
+let curDate = MAN.targets.some(t=>t.d===params.get("d")) ? params.get("d") : (MAN.targets[0]?MAN.targets[0].d:"");
+let curCab = "economy", sortBy = "dep", rangeN = 60;
+let active = new Set(), expandedKey = null, userTouchedActive = false;
+const chunkCache = {}, chunkLoading = {};
+document.getElementById('upd').textContent = '更新于 '+MAN.now+' · 第 '+MAN.batch+' 批数据';
+
+function fmtShortLab(lab){
+  // lab = "MM-DD HH:MM" -> 同日跨天精简交给 renderChart 的 tickFmt
+  return lab;
+}
+function tickLabel(lab, prevLab){
+  if(prevLab && prevLab.slice(0,5)===lab.slice(0,5)) return lab.slice(6);
+  return lab;
+}
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function loadChunk(d, cb){
+  if(chunkCache[d] && !chunkCache[d].__isSnap){ cb(chunkCache[d]); return; }
+  window.__chunkCbs = window.__chunkCbs || {};
+  (window.__chunkCbs[d] = window.__chunkCbs[d] || []).push(cb);
+  if(chunkLoading[d]) return;
+  chunkLoading[d] = true;
+  const s = document.createElement('script');
+  s.src = 'data/d_' + d + '.js?v=' + encodeURIComponent(MAN.batch + '_' + MAN.now);
+  s.onload = function(){
+    chunkLoading[d] = false;
+    const raw = (window.DETAIL_CHUNKS && window.DETAIL_CHUNKS[d]) || {flights:[]};
+    // 将扁平五元组转成按全局批次下标对齐的平行稀疏数组
+    const parsed = raw.flights.map(f=>{
+      const tot=[], fare=[], tax=[], seat=[];
+      for(let i=0;i<f.p.length;i+=5){
+        const bi=f.p[i]; tot[bi]=f.p[i+1]; fare[bi]=f.p[i+2]; tax[bi]=f.p[i+3]; seat[bi]=f.p[i+4];
+      }
+      return {m:f, tot:tot, fare:fare, tax:tax, seat:seat};
+    });
+    window.__usingSnapshot = false;
+    chunkCache[d] = parsed;
+    (window.__chunkCbs[d]||[]).splice(0).forEach(fn=>fn(parsed));
+  };
+  s.onerror = function(){
+    chunkLoading[d] = false;
+    // 分片文件不在旁边（例如单独拷走了本 HTML）：回退使用内嵌的最新一批快照
+    const snapItems = SNAPSHOT[d] || [];
+    const fallback = snapItems.length ? snapItems.map(f=>{
+      const tot=[], fare=[], tax=[], seat=[];
+      tot[0]=f.tot; fare[0]=f.fare; tax[0]=f.tax; seat[0]=f.seats;
+      return {m:{fno:f.fno,cab:f.cab,air:f.air,depA:f.depA,depT:f.depT,arrA:f.arrA,arrT:f.arrT,dep:f.dep,arr:f.arr,dur:f.dur}, tot,fare,tax,seat};
+    }) : null;
+    window.__usingSnapshot = !!fallback;
+    if(fallback){ fallback.__isSnap = true; chunkCache[d] = fallback; }
+    (window.__chunkCbs[d]||[]).splice(0).forEach(fn=>fn(fallback));
+  };
+  document.head.appendChild(s);
+}
+
+function prevIdx(tot, before){
+  for(let i=before;i>=0;i--) if(tot[i]!==undefined) return i;
+  return -1;
+}
+function firstIdx(tot){
+  for(let i=0;i<NB;i++) if(tot[i]!==undefined) return i;
+  return -1;
+}
+function getFlights(){
+  const list = (chunkCache[curDate]||[]).filter(f=>f.m.cab===curCab).map(f=>{
+    const tot=f.tot;
+    const li = prevIdx(tot, NB-1);
+    const pi = li>=0 ? prevIdx(tot, li-1) : -1;
+    const fi = firstIdx(tot);
+    return Object.assign({cur:li>=0?{total:tot[li],fare:f.fare[li],tax:f.tax[li],seats:f.seat[li]}:null,
+      prev:pi>=0?tot[pi]:null, first:fi>=0?tot[fi]:null, lastIdx:li,
+      diffPrev:(li>=0&&pi>=0)?tot[li]-tot[pi]:null,
+      diffFirst:(li>=0&&fi>=0)?tot[li]-tot[fi]:null}, f);
+  });
+  return list;
+}
+function defaultActive(flights){
+  const sorted=[...flights].sort((a,b)=>((a.cur?a.cur.total:9e9)-(b.cur?b.cur.total:9e9)));
+  active = new Set(sorted.slice(0,6).map(f=>f.m.fno));
+}
+function renderDates(){
+  document.getElementById('dateBtns').innerHTML = MAN.targets.map(t=>
+    '<button class="dbtn'+(t.d===curDate?' active':'')+'" data-d="'+t.d+'"><div class="d1">'+t.short+'</div><div class="d2">'+esc(t.tag)+' · '+esc(t.sub)+'</div></button>'
+  ).join('');
+  document.querySelectorAll('#dateBtns .dbtn').forEach(b=>b.onclick=()=>{
+    curDate=b.dataset.d; expandedKey=null; userTouchedActive=false;
+    history.replaceState(null,'','?d='+curDate);
+    activateView();
+  });
+  document.querySelectorAll('#cabSeg button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.cab===curCab);
+    b.onclick=()=>{ curCab=b.dataset.cab; expandedKey=null; userTouchedActive=false; defaultActive(getFlights()); renderBody(); };
+  });
+}
+function renderKpis(flights){
+  const withCur = flights.filter(f=>f.cur);
+  const cabMin = withCur.length ? withCur.reduce((a,b)=>a.cur.total<=b.cur.total?a:b) : null;
+  const under = withCur.filter(f=>f.cur.total<1000);
+  let upN=0,downN=0,flatN=0;
+  withCur.forEach(f=>{ if(f.diffPrev===null) return; if(f.diffPrev>0)upN++; else if(f.diffPrev<0)downN++; else flatN++; });
+  const k1 = cabMin ? '¥'+cabMin.cur.total : '暂无';
+  const diffTxt = (cabMin && cabMin.diffPrev!==null) ? (cabMin.diffPrev>0?' · 较上次涨¥'+cabMin.diffPrev:(cabMin.diffPrev<0?' · 较上次降¥'+Math.abs(cabMin.diffPrev):' · 较上次持平')) : '';
+  const k1s = cabMin ? cabMin.m.fno+' '+cabMin.m.dep+' 起飞'+diffTxt : '本组暂无报价';
+  const underTxt = under.length ? (under.slice(0,4).map(f=>f.m.fno+' ¥'+f.cur.total).join('，')+(under.length>4?' 等 '+under.length+' 班':'')) : '暂无低于千元票价';
+  const totN = upN+downN+flatN;
+  let breadthHtml = '';
+  if(totN>0){
+    const pu=(upN/totN*100).toFixed(1), pd=(downN/totN*100).toFixed(1), pf=Math.max(0,100-parseFloat(pu)-parseFloat(pd)).toFixed(1);
+    breadthHtml = '<div class="breadth"><i class="bu" style="width:'+pu+'%"></i><i class="bf" style="width:'+pf+'%"></i><i class="bd" style="width:'+pd+'%"></i></div>';
+  }
+  document.getElementById('kpis').innerHTML =
+    '<div class="kpi"><div class="k1">'+(curCab==='economy'?'经济舱':'商务舱')+'最低含税价</div><div class="k2">'+k1+'</div><div class="k3" title="'+esc(k1s)+'">'+esc(k1s)+'</div></div>'+
+    '<div class="kpi"><div class="k1">当前直飞班次</div><div class="k2">'+withCur.length+' <span style="font-size:13px;font-weight:400;color:var(--sub)">班</span></div><div class="k3">历史出现过 '+flights.length+' 个直飞航班号</div></div>'+
+    '<div class="kpi"><div class="k1">1000 元以内</div><div class="k2" style="color:'+(under.length?'var(--red)':'var(--ink)')+'">'+under.length+' <span style="font-size:13px;font-weight:400;color:var(--sub)">班</span></div><div class="k3" title="'+esc(underTxt)+'">'+esc(underTxt)+'</div></div>'+
+    '<div class="kpi"><div class="k1">较上次整体涨跌（涨跌家数比）</div><div class="k2" style="font-size:18px;padding-top:4px"><span class="up">涨 '+upN+'</span> · <span class="down">降 '+downN+'</span> · <span class="flat">平 '+flatN+'</span></div>'+breadthHtml+'<div class="k3" style="margin-top:5px">'+(totN?('涨价航班占 '+Math.round(upN/totN*100)+'%'):'暂无对比数据')+'</div></div>';
+}
+function renderChart(flights){
+  const sorted=[...flights].sort((a,b)=>((a.cur?a.cur.total:9e9)-(b.cur?b.cur.total:9e9)));
+  document.getElementById('chips').innerHTML = sorted.map((f,i)=>{
+    const on=active.has(f.m.fno);
+    const c=COLORS[i%COLORS.length];
+    return '<span class="chip'+(on?' on':'')+'" data-k="'+esc(f.m.fno)+'"><i style="'+(on?'background:'+c:'')+'"></i>'+esc(f.m.fno)+'</span>';
+  }).join('');
+  document.querySelectorAll('#chips .chip').forEach(el=>el.onclick=()=>{
+    userTouchedActive = true;
+    const k=el.dataset.k; if(active.has(k))active.delete(k); else active.add(k);
+    renderChart(getFlights());
+  });
+  const lines = sorted.filter(f=>active.has(f.m.fno));
+  const end = NB, start = rangeN>0 ? Math.max(0, NB-rangeN) : 0;
+  const idxs = [];
+  for(let bi=start;bi<end;bi++) idxs.push(bi);
+  document.getElementById('chartSub').textContent = window.__usingSnapshot ? '仅内嵌最新快照（历史趋势请连同 data 文件夹在本地打开）' : (lines.length+' 条线 · 显示 '+idxs.length+' / 共 '+NB+' 个查询批次');
+  const W=1000,H=250,ml=56,mr=18,mt=16,mb=34;
+  const vals=[];
+  lines.forEach(f=>idxs.forEach(bi=>{if(f.tot[bi]!==undefined)vals.push(f.tot[bi]);}));
+  if(!vals.length || lines.length===0){
+    document.getElementById('tchart').innerHTML='<div class="empty" style="padding:22px">当前范围内无可绘制报价（若刚切换航班号，请点击标签重新勾选）</div>';return;
+  }
+  let vmin=Math.min.apply(null,vals),vmax=Math.max.apply(null,vals);
+  const pad=Math.max(30,(vmax-vmin)*0.12); vmin=Math.max(0,vmin-pad); vmax=vmax+pad;
+  const n = Math.max(idxs.length-1,1);
+  const x=k=>ml+(W-ml-mr)*(idxs.length>1?k/n:0.5);
+  const y=v=>mt+(H-mt-mb)*(1-(v-vmin)/(vmax-vmin||1));
+  let svg='<div style="position:relative"><svg id="mainSvg" viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" style="display:block;min-width:600px">';
+  [0,0.25,0.5,0.75,1].forEach(g=>{
+    const val=vmax-(vmax-vmin)*g, yy=y(val);
+    svg+='<line x1="'+ml+'" y1="'+yy+'" x2="'+(W-mr)+'" y2="'+yy+'" stroke="#eef0f3"/>'+
+         '<text x="'+(ml-8)+'" y="'+(yy+3.5)+'" font-size="10" fill="#9ca3af" text-anchor="end">'+Math.round(val)+'</text>';
+  });
+  // X 轴刻度：最多 6 个，绝不重叠，跨天只显示 MM-DD，同日显示 HH:MM
+  const ticks=[];
+  if(idxs.length<=6){ for(let k=0;k<idxs.length;k++) ticks.push(k); }
+  else { for(let t=0;t<6;t++) ticks.push(Math.round(t*(idxs.length-1)/5)); }
+  const multiDayAxis = idxs.length>1 && (MAN.labs[idxs[0]]||'').slice(0,5) !== (MAN.labs[idxs[idxs.length-1]]||'').slice(0,5);
+  const seenTick = new Set(), usedLabels = new Set();
+  ticks.forEach(k=>{
+    if(seenTick.has(k)) return; seenTick.add(k);
+    const bi=idxs[k];
+    const fullLab = MAN.labs[bi]||'';
+    let lab = multiDayAxis ? fullLab.slice(0,5) : fullLab.slice(6);
+    if(usedLabels.has(lab)) lab = fullLab.slice(6);
+    if(usedLabels.has(lab)) lab = fullLab;
+    usedLabels.add(lab);
+    const anc = k===0?'start':(k===idxs.length-1?'end':'middle');
+    svg+='<text x="'+x(k)+'" y="'+(H-10)+'" font-size="10.5" fill="#9ca3af" text-anchor="'+anc+'">'+lab+'</text>';
+  });
+  // 折线只画 path；只有当可见点数 <= 40 时才画圆点，防止上千个圆点 DOM 拖慢页面
+  const drawDots = idxs.length<=40 && lines.length<=10;
+  lines.forEach(f=>{
+    const ci=sorted.indexOf(f), col=COLORS[ci%COLORS.length];
+    const pts=[];
+    idxs.forEach((bi,k)=>{ if(f.tot[bi]!==undefined) pts.push([x(k),y(f.tot[bi]),bi]); });
+    if(pts.length>1) svg+='<path class="pline" d="'+pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/>';
+    if(drawDots) pts.forEach(p=>{ svg+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2.6" fill="'+col+'"/>'; });
+  });
+  const avgPts=[];
+  idxs.forEach((bi,k)=>{
+    let sum=0, cntA=0;
+    lines.forEach(f=>{ if(f.tot[bi]!==undefined){ sum+=f.tot[bi]; cntA++; } });
+    if(cntA>0) avgPts.push([x(k), y(sum/cntA), sum/cntA]);
+  });
+  if(avgPts.length>1){
+    svg+='<path class="avgline" d="'+avgPts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')+'" fill="none" stroke="#64748b" stroke-width="1.7" stroke-dasharray="5 4" opacity="0.9"/>';
+  }
+  svg+='<line id="hoverLine" x1="0" y1="'+mt+'" x2="0" y2="'+(H-mb)+'" stroke="#9ca3af" stroke-dasharray="3 3" style="display:none"/>'+
+       '<rect id="hoverPad" x="'+ml+'" y="'+mt+'" width="'+(W-ml-mr)+'" height="'+(H-mt-mb)+'" fill="transparent"/></svg>'+
+       '<div class="tip" id="hoverTip"></div></div>';
+  document.getElementById('tchart').innerHTML=svg;
+  const svgEl=document.getElementById('mainSvg'), hl=document.getElementById('hoverLine'),
+        tip=document.getElementById('hoverTip'), padEl=document.getElementById('hoverPad');
+  padEl.addEventListener('mousemove', function(ev){
+    const rect=svgEl.getBoundingClientRect();
+    const vx=(ev.clientX-rect.left)/rect.width*W;
+    const ratio=Math.max(0,Math.min(1,(vx-ml)/(W-ml-mr)));
+    const k=Math.round(ratio*n), bi=idxs[k]; if(bi===undefined) return;
+    const xx=x(k);
+    hl.setAttribute('x1',xx); hl.setAttribute('x2',xx); hl.style.display='';
+    let h='<b>'+(MAN.labs[bi]||'')+'</b>';
+    let cnt=0;
+    lines.forEach(f=>{
+      const v=f.tot[bi];
+      if(v!==undefined && cnt<12){ h+='<br>'+esc(f.m.fno)+'：<b>¥'+v+'</b>'; cnt++; }
+    });
+    if(!cnt) h+='<br><span style="color:#9ca3af">所选航班该批次无报价</span>';
+    let sumB=0,cntB=0; lines.forEach(f=>{ if(f.tot[bi]!==undefined){ sumB+=f.tot[bi]; cntB++; } });
+    if(cntB>0) h+='<br><span style="color:#cbd5e1;border-top:1px solid rgba(255,255,255,.15);display:inline-block;margin-top:4px;padding-top:4px">勾选均价：<b style="color:#fff">¥'+Math.round(sumB/cntB)+'</b></span>';
+    tip.innerHTML=h; tip.style.display='block';
+    const px = (xx/W)*rect.width;
+    tip.style.left = (px+18+195>rect.width ? Math.max(0,px-200) : px+14)+'px';
+    tip.style.top = '10px';
+  });
+  padEl.addEventListener('mouseleave', function(){ hl.style.display='none'; tip.style.display='none'; });
+}
+function smallSpark(tot){
+  const pts=[];
+  for(let i=Math.max(0,NB-18);i<NB;i++) if(tot[i]!==undefined) pts.push([i,tot[i]]);
+  if(!pts.length) return '';
+  const vals=pts.map(p=>p[1]), min=Math.min.apply(null,vals), max=Math.max.apply(null,vals), span=(max-min)||1;
+  const W=104,H=30;
+  const coords=pts.map((p,k)=>[4+(W-30)*(pts.length>1?k/(pts.length-1):0.5), 4+(H-10)*(1-(p[1]-min)/span), p[1]]);
+  const path=coords.map((c,k)=>(k?'L':'M')+c[0].toFixed(1)+' '+c[1].toFixed(1)).join(' ');
+  const last=coords[coords.length-1];
+  return '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="max-width:110px"><path d="'+path+'" fill="none" stroke="#2563eb" stroke-width="1.6"/>'+
+    '<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.2" fill="#2563eb"/>'+
+    '<text x="'+(last[0]+2)+'" y="'+(last[1]+3)+'" font-size="9.5" fill="#2563eb">'+vals[vals.length-1]+'</text></svg>';
+}
+function badgeHtml(diff, ref){
+  if(diff===null||diff===undefined) return '<span class="badge flat">—</span>';
+  if(diff===0) return '<span class="badge flat">— 持平</span>';
+  const sign = diff>0?'+':'-';
+  const pct = (ref && ref>0) ? (' ('+sign+(Math.abs(diff)/ref*100).toFixed(1)+'%)') : '';
+  return diff>0 ? '<span class="badge up">▲ ¥'+diff+pct+'</span>' : '<span class="badge down">▼ ¥'+Math.abs(diff)+pct+'</span>';
+}
+function renderTable(flights){
+  const t=MAN.targets.find(x=>x.d===curDate);
+  document.getElementById('tblTitle').textContent = (t?t.label:curDate)+'（'+(t?t.dc:'')+' → '+(t?t.ac:'')+'）· '+(curCab==='economy'?'经济舱':'商务舱')+' 各航班价格';
+  let list=[...flights];
+  if(sortBy==='price') list.sort((a,b)=>((a.cur?a.cur.total:9e9)-(b.cur?b.cur.total:9e9)));
+  else if(sortBy==='drop') list.sort((a,b)=>((a.diffPrev===null?9e9:a.diffPrev)-(b.diffPrev===null?9e9:b.diffPrev)));
+  else list.sort((a,b)=>a.m.dep.localeCompare(b.m.dep));
+
+  if(!list.length){ document.getElementById('tblBox').innerHTML='<div class="empty">该日期该舱位暂无航班数据</div>'; return; }
+  let __tipHtml=''; if(window.__usingSnapshot) __tipHtml = '<div style="padding:8px 10px;font-size:12px;color:#b45309;background:#fffbeb;border-radius:8px;margin-bottom:6px">提示：未找到旁边的 data/ 历史数据文件夹，当前展示内嵌的最新一批报价快照；要查看完整逐班历史趋势，请在本监控文件夹中打开本页。</div>';
+  let html=__tipHtml+'<table class="tbl"><thead><tr><th>航班</th><th class="l">起降时刻</th><th>含税总价</th><th>较上次</th><th>较首日</th><th>余座</th><th class="l">近期走势</th></tr></thead><tbody>';
+  list.forEach(f=>{
+    const m=f.m, cur=f.cur;
+    const price = cur ? '<span class="pcell">¥'+cur.total+'</span>'+(cur.total<1000?'<span class="low-pill">&lt;1000</span>':'')+'<div class="psub">票面 '+cur.fare+' + 税 '+cur.tax+'</div>' : '<span class="flat">本次未报价</span>';
+    const depT = m.depT?m.depA+m.depT:m.depA, arrT = m.arrT?m.arrA+m.arrT:m.arrA;
+    html+='<tr class="ftr" data-k="'+esc(m.fno)+'">'+
+      '<td><div class="fno">'+esc(m.fno)+'</div><div class="air">'+esc(m.air)+'</div></td>'+
+      '<td class="l"><div class="tm">'+m.dep+' – '+m.arr+'</div><div class="apt">'+esc(depT)+' → '+esc(arrT)+(m.dur?' · '+m.dur+'分':'')+'</div></td>'+
+      '<td>'+price+'</td><td>'+badgeHtml(f.diffPrev, f.prev)+'</td><td>'+badgeHtml(f.diffFirst, f.first)+'</td>'+
+      '<td>'+(cur&&cur.seats!==null&&cur.seats>=0?cur.seats:'-')+'</td>'+
+      '<td class="l">'+smallSpark(f.tot)+'</td></tr>';
+    if(expandedKey===m.fno){
+      const his=[];
+      let prevBi=-1;
+      for(let bi=NB-1;bi>=0;bi--){
+        if(f.tot[bi]===undefined) continue;
+        const pp=prevIdx(f.tot,bi-1);
+        const d=pp>=0?f.tot[bi]-f.tot[pp]:null;
+        const ds=d===null?'-':(d>0?'<span class="up">+¥'+d+'</span>':(d<0?'<span class="down">-¥'+Math.abs(d)+'</span>':'<span class="flat">持平</span>'));
+        his.push('<tr><td>#'+MAN.bs[bi]+' '+MAN.labs[bi]+'</td><td>¥'+f.fare[bi]+'</td><td>¥'+f.tax[bi]+'</td><td><b>¥'+f.tot[bi]+'</b></td><td>'+ds+'</td></tr>');
+      }
+      const showAll = window.__showAllHist && window.__showAllHist[m.fno];
+      const slice = showAll ? his : his.slice(0,20);
+      const moreBtn = (!showAll && his.length>20) ? '<div style="margin-top:8px"><button class="mini-btn" id="btnMoreHist">显示全部 '+his.length+' 次记录</button></div>' : '';
+      html+='<tr class="exp"><td colspan="7"><div class="hgrid"><div class="hbox">'+
+        '<b>'+esc(m.fno)+'</b> · '+esc(m.air)+'<br>航线：'+esc(depT)+' → '+esc(arrT)+'<br>时刻：'+m.dep+' – '+m.arr+'（飞行 '+(m.dur||'-')+' 分钟）<br>累计记录 '+his.length+' 次报价'+
+        (cur?('<br>最新：票面 <b>¥'+cur.fare+'</b> ＋ 机建燃油 <b>¥'+cur.tax+'</b> ＝ 含税 <b>¥'+cur.total+'</b>'):'')+
+        '</div><div><div class="htblwrap"><table class="htbl"><thead><tr><th>查询时间</th><th>票面(不含税)</th><th>税费</th><th>含税总价</th><th>较上一有效批</th></tr></thead><tbody>'+
+        slice.join('')+'</tbody></table></div>'+moreBtn+'</div></div></td></tr>';
+    }
+  });
+  html+='</tbody></table>';
+  document.getElementById('tblBox').innerHTML=html;
+  document.querySelectorAll('#tblBox tr.ftr').forEach(tr=>tr.onclick=()=>{
+    const k=tr.dataset.k;
+    expandedKey = expandedKey===k ? null : k;
+    active.add(k);
+    renderBody();
+  });
+  const bm=document.getElementById('btnMoreHist');
+  if(bm) bm.onclick=function(ev){ ev.stopPropagation(); (window.__showAllHist=window.__showAllHist||{})[expandedKey]=true; renderTable(getFlights()); };
+}
+function renderBody(){
+  const flights=getFlights();
+  if(!userTouchedActive && active.size===0) defaultActive(flights);
+  renderKpis(flights);
+  renderChart(flights);
+  renderTable(flights);
+}
+function activateView(){
+  renderDates();
+  document.getElementById('tblBox').innerHTML='<div class="empty">正在加载该日期数据…</div>';
+  loadChunk(curDate, function(data){
+    if(!data){ document.getElementById('tblBox').innerHTML='<div class="empty">数据分片加载失败，请确认 data/d_'+curDate+'.js 与本页面在同一目录下</div>'; return; }
+    defaultActive(getFlights());
+    renderBody();
+  });
+}
+document.getElementById('sortSel').onchange=e=>{sortBy=e.target.value;renderTable(getFlights());};
+document.getElementById('rangeSel').onchange=e=>{rangeN=parseInt(e.target.value,10)||0;renderChart(getFlights());};
+document.getElementById('btnTop6').onclick=()=>{ userTouchedActive=true; defaultActive(getFlights()); renderChart(getFlights()); };
+document.getElementById('btnAll').onclick=()=>{ userTouchedActive=true; active=new Set(getFlights().map(f=>f.m.fno)); renderChart(getFlights()); };
+document.getElementById('btnNone').onclick=()=>{ userTouchedActive=true; active=new Set(); renderChart(getFlights()); };
+if(!MAN.targets.length){
+  document.getElementById('tblBox').innerHTML='<div class="empty">未找到数据索引 data/manifest.js，请确认与看板在同一目录</div>';
+} else {
+  activateView();
+}
+})();
+</script><script>
+(function(){
+  var btn=document.getElementById('themeBtn');
+  function sync(){ if(btn) btn.textContent=document.documentElement.classList.contains('dark')?'浅色模式':'深色行情'; }
+  if(btn){ btn.onclick=function(){ var d=document.documentElement.classList.toggle('dark'); try{localStorage.setItem('hft_dark',d?'1':'0');}catch(e){} sync(); }; }
+  sync();
+})();
+</script></body></html>
