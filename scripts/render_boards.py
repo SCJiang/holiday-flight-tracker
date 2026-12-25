@@ -263,7 +263,7 @@ def render_all(db_path, repo_dir, sync_dir):
     style = open(os.path.join(sync_dir, "kanban_style.css"), encoding="utf-8").read()
     index_tpl = """<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta content="width=device-width,initial-scale=1" name="viewport">
+<meta content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" name="viewport">
 <script>try{if(localStorage.getItem("hft_dark")==="1")document.documentElement.classList.add("dark");}catch(e){}</script>
 <title>春节京福机票看板</title>
 <style>
