@@ -204,6 +204,14 @@ def run():
 
     now_dt = datetime.datetime.now(TZ)
     now_full = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+    # Staggered cabin cadence: economy every 4h (0,4,8,12,16,20), business every 8h (0,8,16). 54 calls/day total.
+    if "--all" in sys.argv:
+        cabins_now = list(CABINS)
+    elif "--cabin" in sys.argv:
+        want = sys.argv[sys.argv.index("--cabin") + 1]
+        cabins_now = [cb for cb in CABINS if cb[0] == want]
+    else:
+        cabins_now = list(CABINS) if now_dt.hour % 8 == 0 else [CABINS[0]]
     con = sqlite3.connect(DB_PATH)
     cur_bno = con.execute("SELECT COALESCE(MAX(batch_no), 0) + 1 FROM batches").fetchone()[0]
     prev_min_cache = {}
@@ -213,7 +221,7 @@ def run():
     mcp = VariflightMCP()
     for dep, arr, date in ROUTES:
         wd = WEEKDAYS[datetime.date.fromisoformat(date).weekday()]
-        for cab_en, cab_cn in CABINS:
+        for cab_en, cab_cn in cabins_now:
             try:
                 items, rid = mcp.query_flights(dep, arr, date, cab_en)
                 if rid and rid not in req_ids:
@@ -251,6 +259,15 @@ def run():
         con.execute("INSERT OR REPLACE INTO batches (batch_no, query_time, request_ids, row_count) VALUES (?,?,?,?)",
                     (cur_bno, now_full, "+".join(req_ids), len(inserted)))
         con.commit()
+    last_known = {}
+    for ce, cc in CABINS:
+        for (dep, arr, dt0) in ROUTES:
+            row = con.execute(
+                "SELECT total_price, flight_no, dep_time, batch_no FROM prices WHERE flight_date=? AND cabin=? ORDER BY batch_no DESC, total_price ASC LIMIT 1",
+                (dt0, cc)
+            ).fetchone()
+            if row:
+                last_known[(dt0, cc)] = row
     con.close()
     shutil.copy(DB_PATH, DB_BACKUP) if os.path.isdir(os.path.dirname(DB_BACKUP)) else None
 
@@ -299,7 +316,8 @@ def run():
         commit_hash = subprocess.run(["git", "-C", REPO_DIR, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
 
     # original-style briefing summary
-    lines = [f"春节京福机票 · 第{cur_bno}批 · {now_dt.strftime('%m-%d %H:%M')}（本批新增 {len(inserted)} 条航班报价）"]
+    cab_note = "双舱（经济+商务）" if len(cabins_now) == 2 else "仅经济舱（商务舱每 8h 更新）"
+    lines = [f"春节京福机票 · 第{cur_bno}批 · {now_dt.strftime('%m-%d %H:%M')}（本批新增 {len(inserted)} 条报价 · 本轮查：{cab_note}）"]
     min_all = None
     for dep, arr, date in ROUTES:
         dc = "北京→福州" if dep == "BJS" else "福州→北京"
@@ -313,7 +331,11 @@ def run():
                         min_all = (b["total_price"], date[5:], b["flight_no"])
                 parts.append(f"{cab_cn}：¥{b['total_price']}（{b['flight_no']} {render_boards.hm(b['dep_time'])}）")
             else:
-                parts.append(f"{cab_cn}：暂无")
+                lk = last_known.get((date, cab_cn))
+                if lk and all(cb[0] != cab_en for cb in cabins_now):
+                    parts.append(f"{cab_cn}：本轮跳过（最近 ¥{int(float(lk[0]))} {lk[1]} {render_boards.hm(lk[2])}）")
+                else:
+                    parts.append(f"{cab_cn}：暂无")
         lines.append(f"{int(date[5:7])}月{int(date[8:10])}日 {dc} " + "；".join(parts))
     under = [x for x in min_all] if min_all else []
     u_txt = "无" if (min_all and min_all[0] >= 1000) else (f"¥{min_all[0]}（{min_all[1]} {min_all[2]}）" if min_all else "—")
