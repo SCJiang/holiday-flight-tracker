@@ -392,14 +392,14 @@ def run():
                 _env = dict(os.environ, DB_PATH=DB_PATH, GITHUB_TOKEN=token, GITHUB_REPOSITORY=f"{OWNER}/{REPO}")
                 _ar = subprocess.run(["python3", alert_py], env=_env, capture_output=True, text=True, timeout=60)
                 _out = _ar.stdout or ""
-                alert_hit = ("issue notification sent" in _out) or ('"StatusCode": 0' in _out) or ('"code": 0' in _out)
+                alert_hit = ("FEISHU_SENT_OK" in _out)
                 for _ln in _out.splitlines():
                     if any(k in _ln for k in ("triggered", "sent", "response", "skip", "error")):
                         print("[alert]", _ln)
         except Exception as _ae:
             print("[alert] skipped error:", _ae, file=sys.stderr)
     if alert_hit:
-        lines.append("好价提醒：本轮已触发推送（飞书 / GitHub）")
+        lines.append("好价提醒：本轮已触发飞书推送")
     print("===REPORT_START===")
     print("\n".join(lines))
     print("===REPORT_END===")
