@@ -326,7 +326,7 @@ def run():
     # archive script copies into repo scripts/
     sdir = os.path.join(REPO_DIR, "scripts")
     os.makedirs(sdir, exist_ok=True)
-    for fn in ("update_prices.py", "render_boards.py", "detail_template.html", "kanban_style.css"):
+    for fn in ("update_prices.py", "render_boards.py", "detail_template.html", "kanban_style.css", "price_alert.py"):
         src_f = os.path.join(template_dir, fn) if os.path.exists(os.path.join(template_dir, fn)) else os.path.join(SYNC_DIR, fn)
         dst_f = os.path.join(sdir, fn)
         if os.path.abspath(src_f) != os.path.abspath(dst_f) and os.path.exists(src_f):
@@ -382,6 +382,24 @@ def run():
     if errors:
         lines.append("部分异常：" + "；".join(errors))
 
+    alert_hit = False
+    if inserted:
+        try:
+            alert_py = os.path.join(template_dir, "price_alert.py")
+            if not os.path.exists(alert_py):
+                alert_py = os.path.join(SYNC_DIR, "price_alert.py")
+            if os.path.exists(alert_py):
+                _env = dict(os.environ, DB_PATH=DB_PATH, GITHUB_TOKEN=token, GITHUB_REPOSITORY=f"{OWNER}/{REPO}")
+                _ar = subprocess.run(["python3", alert_py], env=_env, capture_output=True, text=True, timeout=60)
+                _out = _ar.stdout or ""
+                alert_hit = ("issue notification sent" in _out) or ('"StatusCode": 0' in _out) or ('"code": 0' in _out)
+                for _ln in _out.splitlines():
+                    if any(k in _ln for k in ("triggered", "sent", "response", "skip", "error")):
+                        print("[alert]", _ln)
+        except Exception as _ae:
+            print("[alert] skipped error:", _ae, file=sys.stderr)
+    if alert_hit:
+        lines.append("好价提醒：本轮已触发推送（飞书 / GitHub）")
     print("===REPORT_START===")
     print("\n".join(lines))
     print("===REPORT_END===")
