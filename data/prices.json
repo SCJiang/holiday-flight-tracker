@@ -1,16 +1,16 @@
 {
-  "updated_at": "2026-12-29 08:03:17",
-  "batch_no": 27,
-  "total_rows": 5020,
-  "batch_count": 27,
+  "updated_at": "2026-12-29 12:00:00",
+  "batch_no": 28,
+  "total_rows": 5218,
+  "batch_count": 28,
   "watches": [
     {
       "id": "2027-02-02-economy",
       "date": "2027-02-02",
       "cabin": "economy",
       "cabin_label": "经济舱",
-      "latest_price": 1540,
-      "min_info": "HU7295",
+      "latest_price": 1539,
+      "min_info": "SC2205",
       "history": [
         {
           "ts": "12-25 16:32",
@@ -107,6 +107,10 @@
         {
           "ts": "12-29 08:03",
           "price": 1540
+        },
+        {
+          "ts": "12-29 12:00",
+          "price": 1539
         }
       ]
     },
@@ -213,6 +217,10 @@
         {
           "ts": "12-29 08:03",
           "price": 2220
+        },
+        {
+          "ts": "12-29 12:00",
+          "price": 2220
         }
       ]
     },
@@ -221,8 +229,8 @@
       "date": "2027-02-03",
       "cabin": "economy",
       "cabin_label": "经济舱",
-      "latest_price": 1500,
-      "min_info": "MF8120",
+      "latest_price": 1434,
+      "min_info": "CZ8953",
       "history": [
         {
           "ts": "12-25 16:32",
@@ -319,6 +327,10 @@
         {
           "ts": "12-29 08:03",
           "price": 1500
+        },
+        {
+          "ts": "12-29 12:00",
+          "price": 1434
         }
       ]
     },
@@ -327,8 +339,8 @@
       "date": "2027-02-03",
       "cabin": "business",
       "cabin_label": "商务舱",
-      "latest_price": 2200,
-      "min_info": "CA1807",
+      "latest_price": 1900,
+      "min_info": "CZ8953",
       "history": [
         {
           "ts": "12-25 16:32",
@@ -425,6 +437,10 @@
         {
           "ts": "12-29 08:03",
           "price": 2200
+        },
+        {
+          "ts": "12-29 12:00",
+          "price": 1900
         }
       ]
     },
@@ -433,8 +449,8 @@
       "date": "2027-02-04",
       "cabin": "economy",
       "cabin_label": "经济舱",
-      "latest_price": 1560,
-      "min_info": "SC2205",
+      "latest_price": 1434,
+      "min_info": "CZ8953",
       "history": [
         {
           "ts": "12-24 08:58",
@@ -543,6 +559,10 @@
         {
           "ts": "12-29 08:03",
           "price": 1560
+        },
+        {
+          "ts": "12-29 12:00",
+          "price": 1434
         }
       ]
     },
@@ -551,8 +571,8 @@
       "date": "2027-02-04",
       "cabin": "business",
       "cabin_label": "商务舱",
-      "latest_price": 2220,
-      "min_info": "SC2205",
+      "latest_price": 1900,
+      "min_info": "CZ8953",
       "history": [
         {
           "ts": "12-24 08:58",
@@ -661,6 +681,10 @@
         {
           "ts": "12-29 08:03",
           "price": 2220
+        },
+        {
+          "ts": "12-29 12:00",
+          "price": 1900
         }
       ]
     },
@@ -669,7 +693,7 @@
       "date": "2027-02-05",
       "cabin": "economy",
       "cabin_label": "经济舱",
-      "latest_price": 1299,
+      "latest_price": 1288,
       "min_info": "CA1807",
       "history": [
         {
@@ -779,6 +803,10 @@
         {
           "ts": "12-29 08:03",
           "price": 1299
+        },
+        {
+          "ts": "12-29 12:00",
+          "price": 1288
         }
       ]
     },
@@ -897,6 +925,10 @@
         {
           "ts": "12-29 08:03",
           "price": 1997
+        },
+        {
+          "ts": "12-29 12:00",
+          "price": 1997
         }
       ]
     },
@@ -905,8 +937,8 @@
       "date": "2027-02-12",
       "cabin": "economy",
       "cabin_label": "经济舱",
-      "latest_price": 2209,
-      "min_info": "KN5938",
+      "latest_price": 2203,
+      "min_info": "CA1822",
       "history": [
         {
           "ts": "12-25 16:32",
@@ -1003,6 +1035,10 @@
         {
           "ts": "12-29 08:03",
           "price": 2209
+        },
+        {
+          "ts": "12-29 12:00",
+          "price": 2203
         }
       ]
     },
@@ -1109,6 +1145,10 @@
         {
           "ts": "12-29 08:03",
           "price": 2597
+        },
+        {
+          "ts": "12-29 12:00",
+          "price": 2597
         }
       ]
     },
@@ -1117,7 +1157,7 @@
       "date": "2027-02-13",
       "cabin": "economy",
       "cabin_label": "经济舱",
-      "latest_price": 2150,
+      "latest_price": 2123,
       "min_info": "SC2204",
       "history": [
         {
@@ -1227,6 +1267,10 @@
         {
           "ts": "12-29 08:03",
           "price": 2150
+        },
+        {
+          "ts": "12-29 12:00",
+          "price": 2123
         }
       ]
     },
@@ -1344,6 +1388,10 @@
         },
         {
           "ts": "12-29 08:03",
+          "price": 2700
+        },
+        {
+          "ts": "12-29 12:00",
           "price": 2700
         }
       ]
