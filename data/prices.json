@@ -1,16 +1,16 @@
 {
-  "updated_at": "2026-12-29 19:59:43",
-  "batch_no": 30,
-  "total_rows": 5618,
-  "batch_count": 30,
+  "updated_at": "2026-12-29 23:59:41",
+  "batch_no": 31,
+  "total_rows": 5817,
+  "batch_count": 31,
   "watches": [
     {
       "id": "2027-02-02-economy",
       "date": "2027-02-02",
       "cabin": "economy",
       "cabin_label": "经济舱",
-      "latest_price": 1540,
-      "min_info": "HU7295",
+      "latest_price": 1560,
+      "min_info": "SC2205",
       "history": [
         {
           "ts": "12-25 16:32",
@@ -119,6 +119,10 @@
         {
           "ts": "12-29 19:59",
           "price": 1540
+        },
+        {
+          "ts": "12-29 23:59",
+          "price": 1560
         }
       ]
     },
@@ -237,6 +241,10 @@
         {
           "ts": "12-29 19:59",
           "price": 2220
+        },
+        {
+          "ts": "12-29 23:59",
+          "price": 2220
         }
       ]
     },
@@ -245,7 +253,7 @@
       "date": "2027-02-03",
       "cabin": "economy",
       "cabin_label": "经济舱",
-      "latest_price": 1434,
+      "latest_price": 1470,
       "min_info": "CZ8953",
       "history": [
         {
@@ -355,6 +363,10 @@
         {
           "ts": "12-29 19:59",
           "price": 1434
+        },
+        {
+          "ts": "12-29 23:59",
+          "price": 1470
         }
       ]
     },
@@ -473,6 +485,10 @@
         {
           "ts": "12-29 19:59",
           "price": 1900
+        },
+        {
+          "ts": "12-29 23:59",
+          "price": 1900
         }
       ]
     },
@@ -481,7 +497,7 @@
       "date": "2027-02-04",
       "cabin": "economy",
       "cabin_label": "经济舱",
-      "latest_price": 1434,
+      "latest_price": 1470,
       "min_info": "CZ8953",
       "history": [
         {
@@ -603,6 +619,10 @@
         {
           "ts": "12-29 19:59",
           "price": 1434
+        },
+        {
+          "ts": "12-29 23:59",
+          "price": 1470
         }
       ]
     },
@@ -733,6 +753,10 @@
         {
           "ts": "12-29 19:59",
           "price": 1900
+        },
+        {
+          "ts": "12-29 23:59",
+          "price": 1900
         }
       ]
     },
@@ -741,7 +765,7 @@
       "date": "2027-02-05",
       "cabin": "economy",
       "cabin_label": "经济舱",
-      "latest_price": 1288,
+      "latest_price": 1310,
       "min_info": "CA1807",
       "history": [
         {
@@ -863,6 +887,10 @@
         {
           "ts": "12-29 19:59",
           "price": 1288
+        },
+        {
+          "ts": "12-29 23:59",
+          "price": 1310
         }
       ]
     },
@@ -871,7 +899,7 @@
       "date": "2027-02-05",
       "cabin": "business",
       "cabin_label": "商务舱",
-      "latest_price": 1997,
+      "latest_price": 2000,
       "min_info": "CA1807",
       "history": [
         {
@@ -993,6 +1021,10 @@
         {
           "ts": "12-29 19:59",
           "price": 1997
+        },
+        {
+          "ts": "12-29 23:59",
+          "price": 2000
         }
       ]
     },
@@ -1001,7 +1033,7 @@
       "date": "2027-02-12",
       "cabin": "economy",
       "cabin_label": "经济舱",
-      "latest_price": 1986,
+      "latest_price": 2030,
       "min_info": "CZ8954",
       "history": [
         {
@@ -1111,6 +1143,10 @@
         {
           "ts": "12-29 19:59",
           "price": 1986
+        },
+        {
+          "ts": "12-29 23:59",
+          "price": 2030
         }
       ]
     },
@@ -1119,7 +1155,7 @@
       "date": "2027-02-12",
       "cabin": "business",
       "cabin_label": "商务舱",
-      "latest_price": 2597,
+      "latest_price": 2600,
       "min_info": "CA1822",
       "history": [
         {
@@ -1229,6 +1265,10 @@
         {
           "ts": "12-29 19:59",
           "price": 2597
+        },
+        {
+          "ts": "12-29 23:59",
+          "price": 2600
         }
       ]
     },
@@ -1237,7 +1277,7 @@
       "date": "2027-02-13",
       "cabin": "economy",
       "cabin_label": "经济舱",
-      "latest_price": 2203,
+      "latest_price": 2240,
       "min_info": "CA1822",
       "history": [
         {
@@ -1359,6 +1399,10 @@
         {
           "ts": "12-29 19:59",
           "price": 2203
+        },
+        {
+          "ts": "12-29 23:59",
+          "price": 2240
         }
       ]
     },
@@ -1488,6 +1532,10 @@
         },
         {
           "ts": "12-29 19:59",
+          "price": 2700
+        },
+        {
+          "ts": "12-29 23:59",
           "price": 2700
         }
       ]
